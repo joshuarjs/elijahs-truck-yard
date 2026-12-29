@@ -16,7 +16,7 @@ Put it on the iPad
   2. Share button > Add to Home Screen.
   3. Open it from the new icon while on Wi-Fi and leave it open for a minute or two.
      Hold the gear on the home screen: the grown-up panel says
-     "Offline: ready" when every file is saved (about 40 MB).
+     "Offline: ready" when every file is saved (about 62 MB).
   4. From then on it works with Wi-Fi off.
 
 Good to know
