@@ -405,6 +405,7 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
 .card .big{background:linear-gradient(var(--sky) 0 82%,var(--dirt) 82%);border-radius:14px;padding:10px 10px 0;overflow:hidden}
 .card .big svg{display:block;width:min(100%,430px);height:auto;margin:0 auto}
 .spin-tip{margin:6px 0 0;text-align:center;font-size:15px;color:#4d5661}
+#factOv .card{position:relative;touch-action:pan-y}#factOv h2{padding:0 54px}.fnav{position:absolute;top:14px;width:48px;height:48px;border-radius:50%;border:3px solid var(--ink,#2B2F36);background:#F6B416;color:#2B2F36;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 0 #2B2F36}.fnav:active{transform:translateY(3px);box-shadow:0 1px 0 #2B2F36}.fnav svg{width:26px;height:26px}#fPrev{left:14px}#fNext{right:14px}.fnav[hidden]{display:none}
 .fact{display:flex;align-items:center;gap:10px;margin-top:12px}
 .fact .hear{width:52px;height:52px}.fact .hear svg{width:26px;height:26px}
 .fact p{margin:0;flex:1;display:flex;flex-wrap:wrap;gap:2px 0;font:700 clamp(20px,3.3vw,30px)/1.3 var(--read)}
@@ -527,7 +528,8 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
 </section>
 
 <div class="ov" id="factOv" hidden><div class="card" role="dialog" aria-labelledby="fName">
-  <h2 id="fName"></h2><div class="big show" id="fPic"></div><p class="spin-tip">Drag the truck to spin it.</p><div id="fFacts"></div>
+  <button class="fnav" id="fPrev" type="button" aria-label="Truck before"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="fnav" id="fNext" type="button" aria-label="Next truck"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <h2 id="fName"></h2><div class="big show" id="fPic"></div><p class="spin-tip">Drag the truck to spin it. <span id="fCount"></span></p><div id="fFacts"></div>
   <div class="btnrow"><button class="btn" id="fDrive">Drive it!</button><button class="btn go" id="fRead">I read it! +5</button><button class="btn plain" id="fClose">Back</button></div>
 </div></div>
 
@@ -2355,7 +2357,10 @@ function drawGarage() {
     g.appendChild(b);
   });
 }
+function factList() { return TRUCKS.filter(t => state.owned.includes(t.id)).sort((a, b) => TGR[a.id] - TGR[b.id] || TLV[a.id] - TLV[b.id] || TORD[a.id] - TORD[b.id]); } // the trucks he has, in garage order
+function factStep(d) { const L = factList(), i = L.indexOf(factTruck); if (L.length < 2 || i < 0) return; stopVoice(); Snd.tap(); openFacts(L[(i + d + L.length) % L.length]); }
 function openFacts(t) {
+  { const L = factList(), i = L.indexOf(t); $('fPrev').hidden = $('fNext').hidden = L.length < 2; $('fCount').textContent = L.length > 1 && i >= 0 ? 'Swipe for the next truck. ' + (i + 1) + ' of ' + L.length : ''; }
   factTruck = t; $('fName').textContent = t.name; $('factOv').hidden = false;
   if (T3.ok && T3.show($('fPic'), t.id, { drag: true, roll: true, swing: .5 })) $('fPic').className = 'big live'; else { $('fPic').className = 'big show'; $('fPic').innerHTML = truckSVG(t.id); }
   const box = $('fFacts'); box.textContent = '';
@@ -2466,7 +2471,7 @@ function tryAll(on) { // try-out mode: open every truck without losing the real 
 }
 function openSettings() {
   $('setS').value = state.lv.s; $('setM').value = state.mic ? 1 : 0; $('setR').value = state.slow ? 1 : 0; $('setX').value = state.sfx ? 1 : 0; $('setMu').value = state.music ? 1 : 0; $('setB').value = String(state.rest == null ? 20 : state.rest); $('setAll').value = state.real ? 1 : 0; $('setMath').value = state.mlv == null ? '' : String(state.mlv); $('setOpen').value = String(state.open || 0); timeSettings(); $('eyeOn').value = Eye.E().on && Eye.running() ? '1' : '0'; Eye.info();
-  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.34.1'].join('\n');
+  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.35.0'].join('\n');
   $('setReset').textContent = 'Reset progress'; $('setOv').hidden = false;
 }
 function applySettings() { state.lv.s = +$('setS').value; state.mic = $('setM').value === '1'; state.slow = $('setR').value === '1'; state.sfx = $('setX').value === '1'; state.music = $('setMu').value === '1'; state.rest = +$('setB').value; save(); Snd.music(false); Snd.music(screen === 'home'); }
@@ -2521,6 +2526,11 @@ function start(hot) {
   $('micBtn').addEventListener('click', () => { if (R.on) stopListen(); else startListen(); });
   $('micSkip').addEventListener('click', () => { if (S.busy) return; R.fails = 2; if (R.on) { R.on = false; stopListen(); } renderTap(); });
   $('fClose').addEventListener('click', () => { $('factOv').hidden = true; if (T3.ok) T3.hide(); });
+  $('fPrev').addEventListener('click', () => factStep(-1)); $('fNext').addEventListener('click', () => factStep(1));
+  { const cd = $('factOv').querySelector('.card'); let sw = null; /* swipe sideways anywhere on the card except the 3D picture, where a drag spins the truck */
+    cd.addEventListener('pointerdown', e => { sw = e.target.closest('#fPic') ? null : { x: e.clientX, y: e.clientY }; });
+    cd.addEventListener('pointerup', e => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) factStep(dx < 0 ? 1 : -1); });
+    cd.addEventListener('pointercancel', () => { sw = null; }); }
   $('fRead').addEventListener('click', () => { if (factTruck && !state.read.includes(factTruck.id)) { state.read.push(factTruck.id); addBolts(5, $('fRead')); sfx.fanfare(); $('fRead').hidden = true; drawGarage(); } });
   $('dAgain').addEventListener('click', () => { $('doneOv').hidden = true; if (doneAgain) doneAgain(); });
   $('dDrive').addEventListener('click', () => { const id = doneWon; $('doneOv').hidden = true; if (!id) return; buildId = null; playIds = [id]; go('play'); });
