@@ -1392,6 +1392,23 @@
   function allWheels(g) { // every rolling wheel on the machine, including the ones on its trailers; cargo it carries is left out
     if (!g.userData.allw) { const a = []; const walk = n => { if (n.userData.still) return; if (n.userData.wheels) a.push(...n.userData.wheels); n.children.forEach(walk); }; walk(g); g.userData.allw = a.filter((w, i) => a.indexOf(w) === i); } return g.userData.allw; }
   function spin(t, time) { allWheels(t.g).forEach(w => w.rotation.z = -time * 1.2); }
+  let room = null; const RM = {};
+  function shopRoom(t) { // the Workshop's room, built to fit the machine: walls stand clear of it on every side, and the wall fittings repeat along a long wall
+    const c = (hex, r) => RM[hex] || (RM[hex] = std(hex, r == null ? .9 : r, 0)), g = new THREE.Group(), s = t.size, ce = t.center, hx = Math.max(5.2, s.x / 2 + 2.4), hz = Math.max(3.6, s.z / 2 + 2.0), H = Math.max(7, s.y + 3);
+    const fl = flat(new THREE.PlaneGeometry(hx * 2, hz * 2), c(0x8d9299), ce.x, .01, ce.z); fl.receiveShadow = true; g.add(fl); [-1, 1].forEach(k => g.add(flat(new THREE.PlaneGeometry(hx * 2 - 1.6, .18), M.paint, ce.x, .02, ce.z + k * (hz - 1.1))));
+    const wall = (L, x, z, rot, col, kind) => { const w = new THREE.Group(); w.position.set(x, 0, z); w.rotation.y = rot; w.userData.n = [Math.sin(rot), Math.cos(rot)]; g.add(w);
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), c(col)); pm.position.y = H / 2; w.add(pm); const st = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.1), c(0x2f6fb3)); st.position.set(0, .55, .02); w.add(st);
+      const nb = Math.max(1, Math.round(L / 9)); for (let i = 0; i < nb; i++) { const x0 = (i - (nb - 1) / 2) * (L / nb);
+        if (kind === 'tools') { box(w, 3.4, 2.0, .12, c(0xb98654), x0 + .2, 3.3, .1); [[-1.0, 3.7, .9, .12], [-.2, 3.5, .14, .9], [.5, 3.6, .7, .14], [1.2, 3.4, .16, 1.0], [-.9, 2.8, .6, .2], [.3, 2.75, .9, .14]].forEach(q => box(w, q[2], q[3], .08, c(0x3a3d44, .5), x0 + q[0] + .2, q[1], .2));
+          box(w, 1.7, 1.5, .9, c(0xd62828, .5), x0 + 3.5, .85, .6); [1.25, .85, .45].forEach(y => box(w, 1.5, .06, .04, c(0xe8e8e8, .3), x0 + 3.5, y, 1.07)); box(w, 1.9, .1, 1.0, c(0x2a2d33), x0 + 3.5, 1.65, .6);
+          [.25, .75, 1.25].forEach(y => cyl(w, .62, .46, M.rubber, x0 - 3.8, y, .85, 'y')); box(w, 2.6, .12, .7, c(0x6b4a2e), x0 - 2.5, 2.9, .4); [[-3.3, 0xf26a1b], [-2.8, 0x1d6fd1], [-2.3, 0x1f9d55], [-1.8, 0xf5c400]].forEach(q => cyl(w, .2, .46, c(q[1], .4), x0 + q[0], 3.2, .4, 'y')); }
+        if (kind === 'win') { box(w, 3.2, 1.8, .1, c(0x3a3d44), x0, 4.2, .05); box(w, 3.0, 1.6, .1, c(0xbfe3f5, .2), x0, 4.2, .08); box(w, .1, 1.6, .12, c(0x3a3d44), x0, 4.2, .1); }
+        if (kind === 'door') { box(w, 4.2, 4.6, .1, c(0x9aa0a8), x0, 2.3, .05); for (let y = .5; y < 4.5; y += .5) box(w, 4.2, .06, .12, c(0x6f757d), x0, y, .07); } } };
+    wall(hx * 2, ce.x, ce.z - hz, 0, 0xd9dde2, 'tools'); wall(hz * 2, ce.x - hx, ce.z, Math.PI / 2, 0xc3c8ce, 'win'); wall(hx * 2, ce.x, ce.z + hz, Math.PI, 0xd9dde2, 'win'); wall(hz * 2, ce.x + hx, ce.z, -Math.PI / 2, 0xc3c8ce, 'door');
+    g.traverse(m => { if (m.isMesh && m !== fl) { m.castShadow = false; m.receiveShadow = false; } }); return g;
+  }
+  function roomCull() { room.children.forEach(w => { const n = w.userData.n; if (n) w.visible = (camera.position.x - w.position.x) * n[0] + (camera.position.z - w.position.z) * n[1] > 0; }); } // the walls on the camera's side step out of the way
+  const ROOMBG = new THREE.Color(0x2a2d33);
   function loop() {
     raf = requestAnimationFrame(loop); if (!host || !(cur || sc || pl)) return;
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
@@ -1401,7 +1418,9 @@
     cur.update(time); if (opts.roll) spin(cur, time); if (cur.g.userData.legs) cur.g.userData.legs(opts.roll ? 0 : 1);
     cur.g.position.y += Math.sin(k * Math.PI * 3) * .12 * k; // a little hop when a word is spelled
     const theta = base + (opts.turn ? time * opts.turn : 0) + (dragging ? 0 : Math.sin(time * .22) * (opts.swing == null ? .55 : opts.swing)); // turn: keeps going all the way round, for showing a truck off
-    frame(cur, theta, opts.phi || .26, w / h, opts.zoom); renderer.render(scene, camera); cur.g.position.y = 0;
+    frame(cur, theta, opts.phi || .26, w / h, opts.zoom);
+    if (opts.shop) { if (!room || room.parent !== stage || room.userData.t !== cur) { if (room && room.parent) room.parent.remove(room); room = shopRoom(cur); room.userData.t = cur; stage.add(room); } scene.background = ROOMBG; ground.visible = props.visible = false; roomCull(); }
+    renderer.render(scene, camera); cur.g.position.y = 0;
   }
   T3.show = function (el, id, o) {
     if (!T3.ok) return false; opts = o || {}; base = opts.theta == null ? .8 : opts.theta; host = el; el.textContent = ''; el.appendChild(renderer.domElement);
@@ -1453,13 +1472,7 @@
     const cv = document.createElement('canvas'); cv.width = W * n; cv.height = H; const cx = cv.getContext('2d'), rd = new THREE.Group();
     clearStage(); setSky('day'); setTruck(t); t.g.position.set(0, 0, 0); t.g.rotation.y = 0; t.update(0); t.update(0, 'idle'); if (t.g.userData.legs) t.g.userData.legs(0); renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0x000000, 0);
     scene.background = drive ? sky : shop ? new THREE.Color(0x2a2d33) : null; ground.visible = drive; props.visible = false; const dash = [];
-    if (shop) { const c = (hex, r) => std(hex, r == null ? .9 : r, 0), fl = flat(new THREE.PlaneGeometry(60, 60), c(0x8d9299), 0, .01, 0); fl.receiveShadow = true; rd.add(fl);
-      box(rd, 40, 9, .4, c(0xd9dde2), 0, 4.5, -3.6); box(rd, .4, 9, 40, c(0xc3c8ce), -5.2, 4.5, 0); box(rd, 40, 1.1, .46, c(0x2f6fb3), 0, .55, -3.6); box(rd, .46, 1.1, 40, c(0x2a629f), -5.2, .55, 0);
-      [-1, 1].forEach(k => rd.add(flat(new THREE.PlaneGeometry(9.5, .18), M.paint, 0, .02, k * 2.3)));
-      box(rd, 3.4, 2.0, .12, c(0xb98654), .2, 3.3, -3.36); [[-1.0, 3.7, .9, .12], [-.2, 3.5, .14, .9], [.5, 3.6, .7, .14], [1.2, 3.4, .16, 1.0], [-.9, 2.8, .6, .2], [.3, 2.75, .9, .14]].forEach(q => box(rd, q[2], q[3], .08, c(0x3a3d44, .5), q[0] + .2, q[1], -3.28));
-      box(rd, 1.7, 1.5, .9, c(0xd62828, .5), 3.6, .85, -2.9); [1.25, .85, .45].forEach(y => box(rd, 1.5, .06, .04, c(0xe8e8e8, .3), 3.6, y, -2.43)); box(rd, 1.9, .1, 1.0, c(0x2a2d33), 3.6, 1.65, -2.9);
-      [.25, .75, 1.25].forEach(y => cyl(rd, .62, .46, M.rubber, -3.9, y, -2.6, 'y')); box(rd, 2.6, .12, .7, c(0x6b4a2e), -2.6, 2.9, -3.2); [[-3.4, 0xf26a1b], [-2.9, 0x1d6fd1], [-2.4, 0x1f9d55], [-1.9, 0xf5c400]].forEach(q => cyl(rd, .2, .46, c(q[1], .4), q[0], 3.2, -3.2, 'y'));
-      box(rd, 3.0, 1.6, .1, c(0xbfe3f5, .2), -4.98 + .2, 4.2, 1.2).rotation.y = Math.PI / 2; scene.add(rd); }
+    if (shop) { rd.add(shopRoom(t)); scene.add(rd); }
     if (drive) { const rm = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 1, metalness: 0, envMapIntensity: 0 }), road = flat(new THREE.PlaneGeometry(260, 7.2), rm, 0, .02, 0); road.receiveShadow = true; rd.add(road); [1, -1].forEach(k => rd.add(flat(new THREE.PlaneGeometry(260, .16), M.whiteLine, 0, .03, k * 3.3))); for (let i = -20; i < 20; i++) { const d = flat(new THREE.PlaneGeometry(2.2, .18), M.paint, i * 4.4, .03, 0); d.userData.x = i * 4.4; dash.push(d); rd.add(d); } scene.add(rd); }
     for (let i = 0; i < n; i++) { const f = i / n; if (shop) { delete cache[id]; FIT[id] = looks[i] || {}; t = get(id); setTruck(t); t.g.position.set(0, 0, 0); t.g.rotation.y = 0; frame(t, .9, .26, W / H, .86); renderer.render(scene, camera); cx.drawImage(renderer.domElement, i * W, 0); scene.remove(t.g); t.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); continue; }
       if (drive) { dash.forEach(d => d.position.x = d.userData.x - f * 4.4); allWheels(t.g).forEach(w => w.rotation.z = -f * Math.PI / 2 * 3); frame(t, Math.PI, .3, W / H, .95); camera.position.set(t.center.x - t.size.x / 2 - 9.5, 5.6, t.center.z + 2.2); camera.lookAt(t.center.x + 5, 1.5, t.center.z - .3); } else frame(t, f * Math.PI * 2, .26, W / H, .66);
