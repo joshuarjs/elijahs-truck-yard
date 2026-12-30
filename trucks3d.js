@@ -14,6 +14,19 @@
 
   /* ---------- small builders ---------- */
   // Support legs (outriggers): they slide out and press down when the machine stands still, and tuck in when it drives.
+  function bigFoot(par, x, y, z, mat, pr, h) { // the end of a big outrigger: a jack housing, a chrome ram and a wide round pad. go(d): 0 = drawn up, 1 = pressed on the ground
+    rbox(par, .36, h, .36, mat, x, y + .12, z, .05); box(par, .38, .08, .38, M.black, x, y + .12 - h / 2, z); const ft = new THREE.Group(); ft.position.set(x, 0, z); par.add(ft); cyl(ft, .11, y + .1, M.chrome, 0, (y + .1) / 2 + .06, 0, 'y');
+    const pad = new THREE.Group(); ft.add(pad); cyl(pad, pr, .08, M.steel, 0, .05, 0, 'y'); cyl(pad, pr * .5, .12, M.black, 0, .13, 0, 'y'); cyl(pad, pr + .03, .03, M.yellow, 0, .025, 0, 'y'); return (d, up) => { ft.position.y = (1 - d) * up; const w = .42 + .58 * d; pad.scale.set(w, 1, w); };
+  }
+  function beamLegs(g, xs, o) { // mega crane outriggers: a box beam slides out of each side, a second one slides out of that, then the jack presses down. Left and right beams sit side by side so they can pass each other
+    const L = []; xs.forEach(x => { box(g, .92, .56, 2.36, o.m2, x, o.y, 0); [1, -1].forEach(s => { const a = new THREE.Group(); a.position.set(x + s * .21, 0, 0); g.add(a); box(a, .36, .42, 2.2, o.m1, 0, o.y, s * .1); box(a, .38, .44, .08, M.black, 0, o.y, s * 1.17); const b = new THREE.Group(); a.add(b); box(b, .28, .33, 2.0, o.m2, 0, o.y, s * .2);
+      for (let i = 0; i < 4; i++) box(b, .29, .34, .16, i % 2 ? M.white : M.red2, 0, o.y, s * (.42 + i * .16)); L.push({ a, b, s, f: bigFoot(b, 0, o.y, s * 1.3, o.m1, o.pr, .74) }); }); });
+    g.userData.legs = k => { const out = Math.min(1, k / .65), e = out * out * (3 - 2 * out); L.forEach(q => { q.a.position.z = q.s * e * o.r1; q.b.position.z = q.s * e * o.r2; q.f(Math.max(0, Math.min(1, (k - .62) / .38)), .42); }); }; g.userData.legs(0); g.userData.reach = 1.3 + o.r1 + o.r2 + o.pr;
+  }
+  function swingLegs(g, list, o) { // concrete pump outriggers: folded along the side of the truck, they swing round and out, stretch, and press down
+    const L = []; list.forEach(q => [1, -1].forEach(s => { const a = new THREE.Group(); a.position.set(q.x, 0, s * q.z); g.add(a); cyl(g, .2, .62, M.black, q.x, o.y, s * q.z, 'y'); rbox(a, q.len, .36, .26, o.m, q.len / 2, o.y, 0, .04); box(a, q.len * .55, .06, .27, M.red2, q.len * .5, o.y, 0); const b = new THREE.Group(); a.add(b); box(b, q.len, .26, .18, M.steel, q.len / 2 + .06, o.y, 0); L.push({ a, b, s, q, f: bigFoot(b, q.len + .16, o.y, 0, o.m, o.pr, .7) }); }));
+    g.userData.legs = k => { const w = Math.max(0, Math.min(1, k / .6)), e = w * w * (3 - 2 * w), st = Math.max(0, Math.min(1, (k - .3) / .4)), d = Math.max(0, Math.min(1, (k - .68) / .32)); L.forEach(n => { n.a.rotation.y = -n.s * (n.q.a0 + (n.q.a1 - n.q.a0) * e); n.b.position.x = st * n.q.ext; n.f(d, .92); }); }; g.userData.legs(0); g.userData.reach = 4.3;
+  }
   function legSet(g, xs, o) {
     const L = []; xs.forEach(x => [1, -1].forEach(s => { const arm = new THREE.Group(); arm.position.set(x, 0, 0); g.add(arm); box(arm, o.bx, o.by, o.bw, o.bm, 0, 1.0, s * o.zb); const ft = new THREE.Group(); arm.add(ft); cyl(ft, .085, .9, M.chrome, 0, .5, s * o.zo, 'y'); cyl(ft, o.pr, .05, M.steel, 0, .03, s * o.zo, 'y'); L.push({ arm, ft, s }); }));
     g.userData.legs = k => L.forEach(q => { q.ft.position.y = (1 - Math.min(1, k * 2)) * .42; q.arm.position.z = -q.s * (1 - Math.max(0, k * 2 - 1)) * o.slide; }); // going out: slide first, then press down
@@ -375,17 +388,24 @@
     const P = [{ label: 'Boom', v: .4, set(v) { bm.rotation.z = -(.1 + v * .55); hk.rotation.z = -bm.rotation.z; } }];
     return mk(g, P, t => P[0].set(.4 + Math.sin(t * .7) * .3), (t, on) => { bcs.forEach((b, i) => b.material = on && Math.sin(t * 9 + i * 2.1) > 0 ? M.lamp : M.amber); });
   };
-  BUILD.wrecker = function () { // heavy wrecker: a long-nose cab with a sleeper on five axles, a big boom and an under-lift that tows a broken truck
+  BUILD.wrecker = function () { // rotator: a heavy wrecker whose boom sits on a turntable and spins all the way round. Long-nose cab with a sleeper, five axles, big outriggers, and an under-lift that tows a broken truck
     const g = new THREE.Group(); roadBase(g, { cab: M.red2, axles: [2.35, .9, -1.9, -3.0, -4.1], len: 8.6, hood: true });
-    rbox(g, 1.1, 2.0, 2.24, M.red2, .42, 2.1, 0, .1); box(g, .05, .6, .4, M.pane, .42, 2.5, 1.13); box(g, .05, .6, .4, M.pane, .42, 2.5, -1.13); [1, -1].forEach(s => { cyl(g, .1, 3.2, M.chrome, -.25, 2.5, s * 1.0, 'y'); cyl(g, .13, .5, M.chrome, -.25, 1.5, s * 1.0, 'y'); });
+    rbox(g, 1.1, 2.0, 2.24, M.red2, .42, 2.1, 0, .1); box(g, .05, .6, .4, M.pane, .42, 2.5, 1.13); box(g, .05, .6, .4, M.pane, .42, 2.5, -1.13); [1, -1].forEach(s => { cyl(g, .1, 2.5, M.chrome, -.25, 2.2, s * 1.0, 'y'); /* low enough for the boom to pass over */ cyl(g, .13, .5, M.chrome, -.25, 1.5, s * 1.0, 'y'); });
     rbox(g, 4.5, .9, 2.3, M.red2, -2.75, 1.6, 0, .08); box(g, 4.52, .22, 2.32, M.black, -2.75, 1.26, 0); box(g, 4.52, .08, 2.32, M.busY, -2.75, 1.42, 0); for (let i = 0; i < 4; i++)[1, -1].forEach(s => { box(g, .02, .5, .012, M.seam, -4.4 + i * 1.1, 1.75, s * 1.156); box(g, .2, .05, .02, M.chrome, -4.0 + i * 1.1, 1.85, s * 1.16); }); box(g, 4.5, .08, 2.3, M.steel, -2.75, 2.08, 0);
     [1, -1].forEach(s => { prof(g, [[-4.75, .98], [-4.6, 1.3], [-1.4, 1.3], [-1.25, .98], [-1.4, 1.2], [-4.6, 1.2]], .14, M.chrome, 0, 0, s * 1.2, .01); beacon(g, -4.8, 2.12, s * .9); box(g, .06, .3, .2, M.red, -5.02, 1.6, s * .95); });
-    const bm = new THREE.Group(); bm.position.set(-.9, 2.25, 0); g.add(bm); rbox(bm, 3.6, .42, .5, M.black, -1.8, 0, 0, .06); rbox(bm, 2.2, .3, .38, M.steel, -4.0, 0, 0, .05); [1, -1].forEach(s => cyl(bm, .08, 2.2, M.chrome, -1.6, -.25, s * .32, 'x'));
-    const hk = new THREE.Group(); hk.position.set(-5.05, 0, 0); bm.add(hk); strut(hk, [0, 0, 0], [0, -1.2, 0], .025, M.black); rbox(hk, .25, .3, .2, M.yellow, 0, -1.3, 0, .05);
+    beamLegs(g, [-.5, -4.98], { y: 1.0, m1: M.red2, m2: M.black, r1: 1.2, r2: 1.2, pr: .55 });
+    cyl(g, 1.05, .16, M.black, -2.7, 2.18, 0, 'y'); const tt = new THREE.Group(); tt.position.set(-2.7, 2.26, 0); g.add(tt); cyl(tt, .95, .16, M.steel, 0, .08, 0, 'y'); rbox(tt, 2.3, .3, 1.7, M.red2, .1, .3, 0, .06); box(tt, 2.32, .07, 1.72, M.busY, .1, .3, 0);
+    [1, -1].forEach(s => { prof(tt, [[-.1, .4], [1.2, .4], [1.1, 1.2], [.6, 1.2]], .12, M.red2, 0, 0, s * .42, .02); cyl(tt, .26, .5, M.steel, 1.0, .62, s * .22); cyl(tt, .3, .05, M.black, 1.0, .62, s * .5); }); cyl(tt, .12, 1.1, M.chrome, .8, 1.0, 0); /* turntable, boom bracket, two winch drums and the pivot pin */
+    const bm = new THREE.Group(); bm.position.set(.8, 1.0, 0); tt.add(bm); rbox(bm, 4.0, .5, .56, M.red2, -1.95, 0, 0, .06); box(bm, 3.6, .1, .58, M.busY, -1.95, 0, 0); box(bm, .12, .56, .62, M.black, -3.92, 0, 0);
+    const b2 = new THREE.Group(); bm.add(b2); rbox(b2, 3.8, .36, .4, M.steel, -2.0, 0, 0, .05); box(b2, .4, .5, .46, M.black, -3.95, .02, 0); cyl(b2, .2, .3, M.steel, -4.1, .16, 0);
+    const un = new THREE.CylinderGeometry(1, 1, 1, 12); un.translate(0, .5, 0); const R = [1, -1].map(s => [mesh(un, M.black), mesh(un, M.chrome), s * .2]); R.forEach(q => { tt.add(q[0]); tt.add(q[1]); q[0].scale.set(.12, 1, .12); q[1].scale.set(.07, 1, .07); });
+    const hk = new THREE.Group(); hk.position.set(-4.15, -.05, 0); b2.add(hk); const cg = new THREE.CylinderGeometry(.03, .03, 1, 8); cg.translate(0, -.5, 0); const cb = mesh(cg, M.black); hk.add(cb); const blk = new THREE.Group(); hk.add(blk); g.userData.tool = rbox(blk, .34, .44, .24, M.yellow, 0, -.2, 0, .06); const ho = mesh(new THREE.TorusGeometry(.15, .045, 8, 18, Math.PI * 1.4), M.steel, 0, -.56, 0); ho.rotation.z = Math.PI * .8; blk.add(ho);
+    const cr = { a: .5, e: .2, l: .4, go() { const a = cr.a; bm.rotation.z = -a; hk.rotation.z = a; b2.position.x = -.3 - cr.e * 2.6; const px = -.95, py = .42, qx = .8 - Math.cos(a) * 2.3 + Math.sin(a) * -.2, qy = 1.0 + Math.sin(a) * 2.3 - Math.cos(a) * .2, dx = qx - px, dy = qy - py, L = Math.hypot(dx, dy); R.forEach(q => { q[0].position.set(px, py, q[2]); q[1].position.set(px, py, q[2]); q[0].rotation.z = q[1].rotation.z = Math.atan2(dy, dx) - Math.PI / 2; q[0].scale.y = Math.min(L, 1.15) * .85; q[1].scale.y = L; });
+      const tip = 3.26 + Math.sin(a) * (4.45 + cr.e * 2.6), n = .5 + cr.l * Math.max(.2, tip - 1.5); cb.scale.y = n; blk.position.y = -n; } };
     box(g, 2.2, .14, .5, M.black, -5.5, .55, 0); box(g, .2, .14, 2.0, M.black, -6.5, .55, 0); const tow = brokenTruck(g, M.carB); tow.position.set(-9.95, .12, 0); tow.rotation.z = .1; g.userData.tow = tow; strut(g, [-6.5, .6, .5], [-7.05, .5, .5], .05, M.black); strut(g, [-6.5, .6, -.5], [-7.05, .5, -.5], .05, M.black); box(g, .12, .12, 1.5, M.steel, -7.05, .5, 0);
     const lb = lightbar(g, 2.1, 3.1, 0, 1.6);
-    const P = [{ label: 'Boom', v: .4, set(v) { bm.rotation.z = -(.1 + v * .6); hk.rotation.z = -bm.rotation.z; } }];
-    return mk(g, P, t => P[0].set(.4 + Math.sin(t * .7) * .3), (t, on) => { if (on) lb(t); });
+    const P = [{ label: 'Spin', v: .5, wrap: true, set(v) { tt.rotation.y = (v - .5) * Math.PI * 2; } }, { label: 'Boom', v: .3, set(v) { cr.a = .28 + v * .8; cr.go(); } }, { label: 'Extend', v: .2, set(v) { cr.e = v; cr.go(); } }, { label: 'Hook', v: .4, set(v) { cr.l = v; cr.go(); } }];
+    return mk(g, P, t => { P[0].set(.5 + Math.sin(t * .35) * .1); P[1].set(.35 + Math.sin(t * .5) * .2); P[2].set(.3 + Math.sin(t * .4) * .3); P[3].set(.4 + Math.sin(t * .7) * .15); }, (t, on) => { if (on) lb(t); });
   };
   BUILD.fire = function () {
     const g = new THREE.Group(); roadBase(g, { cab: M.red2, axles: [2.35, -2.3] });
@@ -456,7 +476,7 @@
   };
   BUILD.pump = function () {
     const g = new THREE.Group(); roadBase(g, { cab: M.white, axles: [2.9, 1.6, -1.6, -2.8], len: 7.6 }); box(g, 5.4, .3, 2.2, M.white, -1.2, 1.3, 0); cyl(g, .5, .8, M.steel, -3.9, 1.3, 0, 'y', .9);
-    legSet(g, [.6, -3.3], { bx: .2, by: .2, bw: 1.6, bm: M.white, zb: 1.6, zo: 2.3, pr: .28, slide: 1.12 });
+    swingLegs(g, [{ x: 1.0, z: 1.12, len: 1.75, ext: 1.4, a0: Math.PI, a1: .95 }, { x: -3.55, z: 1.12, len: 2.0, ext: 1.1, a0: 0, a1: 2.15 }], { y: 1.34, m: M.white, pr: .5 });
     cyl(g, .55, 1.0, M.white, .6, 1.95, 0, 'y'); const b1 = new THREE.Group(); b1.position.set(.6, 2.6, 0); g.add(b1); rbox(b1, 5.0, .34, .34, M.white, 2.5, 0, 0, .05);
     const b2 = new THREE.Group(); b2.position.set(5.0, 0, 0); b1.add(b2); rbox(b2, 4.4, .28, .28, M.white, 2.2, 0, 0, .04); const b3 = new THREE.Group(); b3.position.set(4.4, 0, 0); b2.add(b3); rbox(b3, 3.8, .22, .22, M.white, 1.9, 0, 0, .04);
     [b1, b2, b3].forEach((b, i) => cyl(b, .07, [5, 4.4, 3.8][i], M.steel, [2.5, 2.2, 1.9][i], .24, 0, 'x'));
@@ -1211,11 +1231,11 @@
     const run = dt => { tt += dt; au.rotation.z -= dt * 9; fl.forEach((c, i) => { const k = (tt * 1.3 + i / 16) % 1; c.position.set(Math.sin(i * 3.1) * .5 * k, k * 3.2 - k * k * 6.5, k * 9); c.scale.setScalar(.6 + k); }); };
     return mk(g, P, t => { on = 1; sn.visible = true; tt = t; run(0); au.rotation.z = -t * 9; }, null, { tick(dt) { if (on) run(dt); } });
   };
-  BUILD.megacrane = function () { // all-terrain crane with a luffing jib: a six-axle carrier, a telescopic boom, a lattice jib on top and a back mast that holds it all up. It folds itself flat to drive
+  BUILD.megacrane = function () { // mega mobile crane (an all-terrain crane) with a luffing jib: a six-axle carrier, a telescopic boom, a lattice jib on top and a back mast that holds it all up. It folds itself flat to drive
     const g = new THREE.Group(), Y = M.yellow, D = M.yellowD; [4.7, 3.45, 2.2, -2.3, -3.55, -4.8].forEach(x => { [1, -1].forEach(sd => wheel(g, .62, .5, x, sd * 1.02)); cyl(g, .1, 2.0, M.steel, x, .62, 0); });
     rbox(g, 12.6, .62, 2.4, Y, -.3, 1.15, 0, .08); box(g, 12.62, .1, 2.42, M.black, -.3, .86, 0); [1, -1].forEach(sd => { prof(g, [[1.4, .95], [1.6, 1.5], [5.4, 1.5], [5.5, .95]], .2, D, 0, 0, sd * 1.16, .02); prof(g, [[-5.6, .95], [-5.45, 1.5], [-1.5, 1.5], [-1.35, .95]], .2, D, 0, 0, sd * 1.16, .02); box(g, .05, .14, .3, M.lamp, 6.78, 1.55, sd * .95); box(g, .05, .2, .2, M.red, -6.62, 1.2, sd * 1.0); beacon(g, 5.9, 2.5, sd * 1.0); strut(g, [6.4, 1.9, sd * 1.25], [6.6, 2.0, sd * 1.5], .02, M.black); box(g, .06, .3, .2, M.black, 6.62, 2.1, sd * 1.52); for (let i = 0; i < 4; i++) box(g, .3, .3, .02, i % 2 ? M.white : M.red2, -.6 + i * .3, 1.15, sd * 1.21); });
     rbox(g, 1.9, 1.75, 2.5, Y, 5.8, 1.55, 0, .1); box(g, 1.92, .12, 2.52, M.black, 5.8, .78, 0); box(g, .05, .6, 2.2, M.pane, 6.76, 2.05, 0); box(g, .08, .62, .08, Y, 6.77, 2.05, 0); [1, -1].forEach(sd => { box(g, 1.15, .58, .04, M.pane, 6.05, 2.05, sd * 1.255); box(g, .02, 1.2, .03, M.seam, 5.4, 1.75, sd * 1.255); box(g, .5, .08, .3, M.steel, 6.0, .85, sd * 1.3); }); rbox(g, .3, .4, 2.5, M.black, 6.9, .9, 0, .06); if (ANC) ANC.cab = { p: g, x: 5.8, y: 2.46, z: 0, w: 1.6, d: 2.2 };
-    [.5, -5.9].forEach(x => box(g, .4, .34, 2.4, D, x, 1.0, 0)); legSet(g, [.5, -5.9], { bx: .3, by: .26, bw: 1.6, bm: D, zb: 1.5, zo: 2.5, pr: .34, slide: 1.2 });
+    beamLegs(g, [.3, -5.95], { y: 1.02, m1: Y, m2: D, r1: 1.45, r2: 1.45, pr: .66 });
     const up = new THREE.Group(); up.position.set(-2.9, 1.46, 0); g.add(up); cyl(up, 1.0, .22, M.steel, 0, .11, 0, 'y'); rbox(up, 4.8, .3, 2.3, Y, -.7, .37, 0, .06); rbox(up, 2.6, 1.0, 1.1, Y, -.9, 1.0, -.6, .1); for (let i = 0; i < 5; i++) box(up, .04, .7, .02, M.black, -1.9 + i * .45, 1.0, -1.16);
     for (let i = 0; i < 4; i++) rbox(up, 1.1, .36, 2.9, M.black, -3.2, .72 + i * .38, 0, .06); box(up, .04, .3, 2.4, M.busY, -3.76, .9, 0); opCab(up, 1.3, 1.4, .95, 1.1, .52, .9, Y);
     const PV = [-1.9, 2.3], boom = new THREE.Group(); boom.position.set(PV[0], PV[1], -.1); up.add(boom); rbox(boom, 7.0, .8, .8, Y, 3.5, 0, 0, .08); for (let i = 0; i < 7; i++) box(boom, .05, .82, .82, D, .6 + i * .95, 0, 0);
@@ -1409,7 +1429,7 @@
   function spin(t, time) { allWheels(t.g).forEach(w => w.rotation.z = -time * 1.2); }
   let room = null; const RM = {};
   function shopRoom(t) { // the Workshop's room, built to fit the machine: walls stand clear of it on every side, and the wall fittings repeat along a long wall
-    const c = (hex, r) => RM[hex] || (RM[hex] = std(hex, r == null ? .9 : r, 0)), g = new THREE.Group(), s = t.size, ce = t.center, hx = Math.max(5.2, s.x / 2 + 2.4), hz = Math.max(3.6, s.z / 2 + 2.0), H = Math.max(7, s.y + 3);
+    const c = (hex, r) => RM[hex] || (RM[hex] = std(hex, r == null ? .9 : r, 0)), g = new THREE.Group(), s = t.size, ce = t.center, hx = Math.max(5.2, s.x / 2 + 2.4), hz = Math.max(3.6, s.z / 2 + 2.0, (t.g.userData.reach || 0) + 1.2), H = Math.max(7, s.y + 3);
     const fl = flat(new THREE.PlaneGeometry(hx * 2, hz * 2), c(0x8d9299), ce.x, .01, ce.z); fl.receiveShadow = true; g.add(fl); [-1, 1].forEach(k => g.add(flat(new THREE.PlaneGeometry(hx * 2 - 1.6, .18), M.paint, ce.x, .02, ce.z + k * (hz - 1.1))));
     const wall = (L, x, z, rot, col, kind) => { const w = new THREE.Group(); w.position.set(x, 0, z); w.rotation.y = rot; w.userData.n = [Math.sin(rot), Math.cos(rot)]; g.add(w);
       const pm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), c(col)); pm.position.y = H / 2; w.add(pm); const st = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.1), c(0x2f6fb3)); st.position.set(0, .55, .02); w.add(st);
@@ -1892,7 +1912,7 @@
     citybus: { k: 'riders', on: P => P.Doors > .5, r: 9, s: 2 }, bendybus: { k: 'riders', on: P => P.Doors > .5, r: 9, s: 2 }, doubledecker: { k: 'riders', on: P => P.Doors > .5, r: 9, s: 2 }, coach: { k: 'riders', on: P => P.Door > .5, r: 9, s: 2 }, armored: { k: 'bank', on: P => P.Door > .5, r: 9, s: 3 }, rv: { k: 'camp', on: P => P.Sides > .5, r: 9, s: 3 }, smasher: { k: 'dumpster', on: P => P.Boom < .35 && P.Roller > .5, r: 8.5, s: 4 }, mail: { k: 'mailbox', on: P => P.Door > .5, r: 7, s: 3 }, catering: { k: 'meal', on: P => P.Lift > .6, r: 15, s: 4 }, tug: { k: 'push', on: P => P.Bar > .5, r: 15, s: 4 }, baggage: { k: 'carts', on: P => P.Covers > .5, r: 15, s: 3 }, belt: { k: 'bags', on: P => P.Belt > .5, r: 15, s: 4 }, stairs: { k: 'board', on: P => P.Stairs > .5, r: 15, s: 3 }, scissor: { k: 'lamp', on: P => P.Lift > .6, r: 7, s: 2 }, attenuator: { k: 'crew', on: P => P.Cushion < .5, r: 10, s: 2 },
     hammer: { k: 'ruin', on: P => P.Boom > .25, r: 13, s: 4 }, feller: { k: 'tree', on: P => P.Tilt > .5, r: 10, s: 2 }, duck: { k: 'pond', r: -3, s: 1.5 }, hirail: { k: 'track', r: 7, s: 3 } };
   const GRAB = { crane: { p: 'Hook', k: ['beam', 'crate'], hang: 1 }, mobilecrane: { p: 'Hook', k: ['beam', 'crate'], hang: 1 }, megacrane: { p: 'Hook', k: ['beam', 'crate'], hang: 1 }, forklift: { p: 'Forks', k: ['crate'] }, telehandler: { p: 'Extend', k: ['crate'] }, stacker: { p: 'Extend', k: ['box40'], hang: 1, ry: Math.PI / 2 }, straddle: { p: 'Hoist', k: ['box40'], hang: 1 },
-    grapple: { p: 'Claw', k: ['log', 'crate'], hang: 1 }, forwarder: { p: 'Boom', k: ['log'], hang: 1 }, pipelayer: { p: 'Hook', k: ['pipe'], hang: 1 }, skidder: { p: 'Arch', k: ['log'], hang: 1 }, delimber: { p: 'Slide', k: ['log'], hang: 1 }, wrecker: { p: 'Boom', k: ['bigwreck'], hang: 1 }, towtruck: { p: 'Boom', k: ['wreck'], hang: 1 }, rollback: { p: 'Bed', k: ['wreck'], hang: 1 }, knuckle: { p: 'Boom', k: ['crate', 'beam'], hang: 1 } };
+    grapple: { p: 'Claw', k: ['log', 'crate'], hang: 1 }, forwarder: { p: 'Boom', k: ['log'], hang: 1 }, pipelayer: { p: 'Hook', k: ['pipe'], hang: 1 }, skidder: { p: 'Arch', k: ['log'], hang: 1 }, delimber: { p: 'Slide', k: ['log'], hang: 1 }, wrecker: { p: 'Boom', k: ['bigwreck', 'crate', 'beam'], hang: 1 }, towtruck: { p: 'Boom', k: ['wreck'], hang: 1 }, rollback: { p: 'Bed', k: ['wreck'], hang: 1 }, knuckle: { p: 'Boom', k: ['crate', 'beam'], hang: 1 } };
   const CARRY = { flatbed: { x0: -3.7, x1: 1.1, hw: 1.15, y: 1.3 }, pickup: { x0: -2.6, x1: -1.05, hw: .8, y: 1.3 }, logging: { x0: -3.8, x1: 1.1, hw: 1.1, y: 1.3 }, knuckle: { x0: -3.8, x1: -1.7, hw: 1.1, y: 1.3 }, forwarder: { x0: -3.7, x1: -.4, hw: 1.1, y: 1.5 } };
   Object.keys(MODS).forEach(d => { const b = d.split('@')[0], S = MODS[d].set || {}, N = { TRAIL, COLLECT, TASK, GRAB, DECK, TRAILER }; [ARTIC, REARSTEER, TRAILER, DECK, CARRY, TRAIL, COLLECT, TASK, GRAB].forEach(T => { if (T[b] !== undefined) T[d] = T[b]; }); Object.keys(S).forEach(k => { if (S[k]) N[k][d] = S[k]; else delete N[k][d]; }); }); // a fitted machine keeps its base machine's handling and gets its tool's job
   function toolNode(t, label) { // the piece that this control moves: the lowest, most deeply nested one
@@ -1902,7 +1922,7 @@
     p.set(v0); return best;
   }
   const _bx = new THREE.Box3();
-  function toolPt(u) { if (u.tool) { u.t.g.updateMatrixWorld(true); _bx.setFromObject(u.tool); if (!_bx.isEmpty()) return [(_bx.min.x + _bx.max.x) / 2, _bx.min.y, (_bx.min.z + _bx.max.z) / 2]; } const q = ahead(u, u.fp[0] - 1.2); return [q[0], 1, q[1]]; }
+  function toolPt(u) { if (u.hold && u.hold.k === 'bigwreck' && u.t.g.userData.tow) { u.t.g.updateMatrixWorld(true); const v = u.t.g.userData.tow.getWorldPosition(new THREE.Vector3()); return [v.x, 0, v.z]; } /* a truck on the under-lift rides behind, wherever the boom points */ if (u.tool) { u.t.g.updateMatrixWorld(true); _bx.setFromObject(u.tool); if (!_bx.isEmpty()) return [(_bx.min.x + _bx.max.x) / 2, _bx.min.y, (_bx.min.z + _bx.max.z) / 2]; } const q = ahead(u, u.fp[0] - 1.2); return [q[0], 1, q[1]]; }
   const LOADS = {
     crate(g) { box(g, 1.3, .14, 1.3, M.bark, 0, .07, 0); rbox(g, 1.15, 1.0, 1.15, M.wood, 0, .64, 0, .04); return { h: 1.15, len: 1.3 }; },
     beam(g) { box(g, 5, .08, .4, M.red2, 0, .04, 0); box(g, 5, .34, .08, M.red2, 0, .25, 0); box(g, 5, .08, .4, M.red2, 0, .46, 0); return { h: .5, len: 5 }; },
@@ -2055,7 +2075,8 @@
     const target = (k, x, z) => { const g = new THREE.Group(); g.position.set(x, 0, z); pg.add(g); const d = TG[k](g, W.ups), mark = mesh(new THREE.ConeGeometry(.6, 1.2, 4), mk, x, d.h, z); mark.rotation.x = Math.PI; mark.castShadow = false; pg.add(mark); const T = Object.assign({ k, x, z, p: 0, cool: 0, mark }, d); T.set(0); W.tg.push(T); };
     W.build = null; W.us.forEach(u => { const id = u.t.bid; if (!id) return; u.hold = null; u.ls = null; if (bid) { if (GRAB[id]) u.tool = u.t.g.userData.tool || toolNode(u.t, GRAB[id].p); return; } // on a building job only the plan's own pieces are put out
       const tk = TASK[id]; if (tk && !seen[tk.k]) { seen[tk.k] = 1; const s = slot(); if (tk.k === 'tree') [[0, 0], [5, 3], [-4, 5]].forEach(q => target('tree', s[0] + q[0], s[1] + q[1])); else target(tk.k, s[0], s[1]); }
-      const gb = GRAB[id]; if (gb) { u.tool = u.t.g.userData.tool || toolNode(u.t, gb.p); const k = gb.k[0]; if (!seen['L' + k]) { seen['L' + k] = 1; const s = slot(); const n = k === 'box40' || k === 'bigwreck' ? 3 : 4, gap = k === 'box40' ? 3.4 : k === 'bigwreck' ? 4.2 : k === 'wreck' || k === 'crate' ? 2.2 : 1.6; for (let i = 0; i < n; i++) { const L = addLoad(k, s[0], s[1] + (i - (n - 1) / 2) * gap, i); } } }
+      const gb = GRAB[id]; if (gb) { u.tool = u.t.g.userData.tool || toolNode(u.t, gb.p); const k = gb.k[0]; if (!seen['L' + k]) { seen['L' + k] = 1; const s = slot(); const n = k === 'box40' || k === 'bigwreck' ? 3 : 4, gap = k === 'box40' ? 3.4 : k === 'bigwreck' ? 4.2 : k === 'wreck' || k === 'crate' ? 2.2 : 1.6; for (let i = 0; i < n; i++) { const L = addLoad(k, s[0], s[1] + (i - (n - 1) / 2) * gap, i); } }
+        if (k === 'bigwreck' && !seen.Lcrate) { seen.Lcrate = 1; const s = slot(); for (let i = 0; i < 3; i++) addLoad('crate', s[0], s[1] + (i - 1) * 2.2, i); } /* boxes for the rotator's hook */ }
       const co = COLLECT[id]; if (co && !seen['F' + co.k]) { seen['F' + co.k] = 1; const s = slot(); addField(co.k, s[0], s[1]); }
     });
     W.spot = new THREE.Mesh(new THREE.RingGeometry(.7, 1, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide })); W.spot.rotation.x = -Math.PI / 2; W.spot.renderOrder = 4; W.spot.visible = false; pg.add(W.spot);
@@ -2190,7 +2211,7 @@
     ids.forEach((id, i) => { const t = get(id); t.g.userData.truck = true; stage.add(t.g); const b = t.phys && t.phys.body, fp = b ? [b[0], b[1], b[2]] : [t.center.x - t.size.x / 2, t.center.x + t.size.x / 2, t.size.z / 2];
       t.parts.forEach(p => { if (p.label === 'Lights') p.v = 0; }); // in the yard he switches the lights (and siren) on himself
       if (t.g.userData.demo) { const d = t.g.userData.demo; d.parent.remove(d); } // the container it carries in pictures; in the yard it starts empty and picks up real ones
-      if (i) zz += Math.max(fp[2], t.size.z / 2) + 2.2; us.push({ t, fp, x: 0, z: zz, h: 0, v: 0, y: 0, pitch: 0, dist: 0, on: null, deck: DECK[t.bid] || null, name: null }); zz += Math.max(fp[2], t.size.z / 2); });
+      if (i) zz += Math.max(fp[2], t.size.z / 2, (t.g.userData.reach || 0) - 1.4) + 2.2; us.push({ t, fp, x: 0, z: zz, h: 0, v: 0, y: 0, pitch: 0, dist: 0, on: null, deck: DECK[t.bid] || null, name: null }); zz += Math.max(fp[2], t.size.z / 2, (t.g.userData.reach || 0) - 1.4); });
     const haul = us.filter(u => u.deck);
     haul.forEach(u => { const d = u.deck, g = u.t.g; if (g.userData.cargo) g.userData.cargo.visible = false; const L = Math.hypot(d.ramp, d.y), a = Math.atan(d.y / d.ramp);
       u.ramps = [1, -1].map(s => { const r = new THREE.Group(); r.position.set(d.x0, d.y - .04, s * (d.hw - .32)); g.add(r); box(r, L, .08, .5, M.steel, -L / 2, 0, 0); for (let i = 1; i < 6; i++) box(r, .06, .1, .5, M.black, -i * L / 6, .02, 0); r.rotation.z = a; r.userData.a = a; extras.push(r); return r; }); u.rk = 1; if (!u.t.g.userData.cargo || u.t.id === 'carrier') { const fl = box(g, d.x1 - d.x0, .04, d.hw * 2 - .1, M.steel, (d.x0 + d.x1) / 2, d.y - .05, 0); extras.push(fl); } });
