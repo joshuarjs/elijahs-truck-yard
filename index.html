@@ -147,7 +147,7 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
 .clouds i:nth-child(2){top:22%;width:12%;height:9%;animation-duration:64s;animation-delay:-30s;opacity:.7}.clouds i:nth-child(3){top:4%;width:14%;height:10%;animation-duration:55s;animation-delay:-12s}
 @keyframes drift{to{transform:translateX(700%)}}
 .fleet{position:absolute;right:12px;top:12px;width:clamp(210px,30vw,330px);background:#fffdf6f2;border:3px solid var(--asphalt);border-radius:16px;padding:8px 12px 10px}
-.fleet .lab{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:16px}.fleet .lab b{font:400 26px/1 var(--display);min-width:1.3em;text-align:right}.fleet .lab i{font-style:normal}
+.fleet .lab{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:16px}.fleet .lab b{font:400 26px/1 var(--display);min-width:1.3em;text-align:right}.fleet .lab i{font-style:normal}.fleet .how{font:700 13px/1.2 var(--read);color:#1b7a3b;margin:2px 0 4px}
 .fleet .track{position:relative;height:14px;margin-top:22px;border-radius:7px;background:#d9cfb8;border:2px solid var(--asphalt)}
 .fleet .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--go);width:0;transition:width 1.2s ease-out}
 .fleet .rig{position:absolute;bottom:6px;left:0;width:46px;margin-left:-30px;transition:left 1.2s ease-out}.fleet .rig img{display:block;width:100%;animation:rig .5s ease-in-out infinite}
@@ -218,11 +218,11 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
     <button class="heroBolt" id="heroBolt" data-quiet="1" aria-label="Bolt the helper robot. Tap for help."></button>
     <button class="heroMe" id="heroMe" data-quiet="1" aria-label="Elijah. Tap to say hi."></button>
     <div class="hi" id="heroHi"><b>Hi, Elijah!</b><span id="heroSay">Pick a job.</span></div>
-    <div class="fleet" id="fleet" aria-label="Trucks unlocked"><div class="lab"><b id="fleetN">1</b><span>of <i id="fleetT">62</i> trucks</span></div><div class="track"><div class="fill" id="fleetFill"></div><div class="rig" id="fleetRig"></div></div></div>
+    <div class="fleet" id="fleet" aria-label="Trucks unlocked"><div class="lab"><b id="fleetN">1</b><span>of <i id="fleetT">62</i> trucks</span></div><div class="how">Finish stories to win more</div><div class="track"><div class="fill" id="fleetFill"></div><div class="rig" id="fleetRig"></div></div></div>
   </div>
   <div class="groups">
     <section class="grp g-read" aria-labelledby="gh1"><h3 id="gh1"><svg viewBox="0 0 24 24"><path d="M3 5c3-1.500 6-1.500 9 0v15c-3-1.500-6-1.500-9 0zM12 5c3-1.500 6-1.500 9 0v15c-3-1.500-6-1.500-9 0z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/></svg>Reading</h3><div class="jobs">
-      <button class="job" data-go="stories"><div class="pic" data-truck="excavator"></div><div class="txt"><b>Truck stories</b><span>Listen and spell</span></div></button>
+      <button class="job" data-go="stories"><div class="pic" data-truck="excavator"></div><div class="txt"><b>Truck stories</b><span>Win new trucks</span></div></button>
       <button class="job" data-go="yard"><div class="pic"><span class="abc"><i>b</i> <i>d</i> <i>p</i></span></div><div class="txt"><b>Sorting yard</b><span>b, d and p</span></div></button>
       <button class="job" data-go="road"><div class="pic" data-truck="roller"></div><div class="txt"><b>Road crew</b><span>Read sentences</span></div></button>
       <button class="job" data-go="rhyme"><div class="pic" data-truck="semi"></div><div class="txt"><b>Hitch up</b><span>Rhyming words</span></div></button>
@@ -283,6 +283,7 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
 </style>
 <section class="screen" id="s-stories" hidden>
   <div class="gsign">Pick a story</div>
+  <div class="ghow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 9.600-2M5 10h14v11H5z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"/></svg>Finish a story to win its truck.</div>
   <div class="grid stories" id="storyGrid"></div>
 </section>
 <section class="screen" id="s-story" hidden>
@@ -368,7 +369,8 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
 
 <!-- ============ GARAGE ============ -->
 <style>
-.gsign{font:400 clamp(18px,3.4vw,30px)/1.1 var(--display);text-align:center;margin:2px 0 14px}
+.gsign{font:400 clamp(18px,3.4vw,30px)/1.1 var(--display);text-align:center;margin:2px 0 14px}.gsign:has(+ .ghow){margin-bottom:8px}.ghow{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:100%;margin:0 auto 14px;padding:8px 16px;border-radius:999px;background:var(--go);color:#fff;font:700 17px/1.2 var(--read);border:3px solid var(--asphalt)}.ghow svg{width:22px;height:22px;flex:0 0 auto}
+.car .pic{position:relative}.car .win{position:absolute;left:6px;top:6px;background:var(--yellow);color:var(--asphalt);font:400 12px/1 var(--display);padding:6px 8px;border-radius:10px;border:3px solid var(--asphalt);transform:rotate(-5deg);z-index:1}.car .nm small.win2{color:var(--go)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .car{display:flex;flex-direction:column;background:var(--paper);border:3px solid var(--asphalt);border-radius:16px;box-shadow:0 5px 0 var(--asphalt);overflow:hidden}
 .car .pic{background:linear-gradient(var(--sky) 0 80%,var(--dirt) 80%);padding:8px 8px 0}
@@ -415,6 +417,7 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
 </section>
 <section class="screen" id="s-garage" hidden>
   <div class="gsign">Elijah's garage</div>
+  <div class="ghow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 9.600-2M5 10h14v11H5z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"/></svg>Read a truck's story to win it. Tap a locked truck.</div>
   <div class="grid" id="grid"></div>
 </section>
 
@@ -1202,7 +1205,7 @@ function allSpeech() { // every text the game can say, grouped into packs; the b
   TRIPLES.flat().forEach(w => { c(w); c('Find the word: ' + w + '.'); c('Listen again: ' + w + '.'); });
   BDP.forEach(l => { c(traceSpeak(l)); }); Object.keys(TIPS).forEach(l => c(TIPS[l].slice(3))); c('Find the same letter.');
   SENT.flat().forEach(it => { const full = it.t.replace('_', it.o ? it.o[0] : ''); c(full); words('core', full); if (it.o) { c(it.t.replace('_', 'blank')); it.o.forEach(c); } });
-  c('Great work, ' + NAME + '!'); c('You need more bolts.'); c('Read its story to win this truck, or save up more bolts.'); c('Pick up to three trucks.'); c('Hi, ' + NAME + '!'); c('Time for a stretch, ' + NAME + '!'); Object.values(TIPS2).forEach(c);
+  c('Great work, ' + NAME + '!'); c('Finish a story to win its truck.'); c("Read a truck's story to win it."); c('You need more bolts.'); c('Read its story to win this truck, or save up more bolts.'); c('Pick up to three trucks.'); c('Hi, ' + NAME + '!'); c('Time for a stretch, ' + NAME + '!'); Object.values(TIPS2).forEach(c);
   ['Tap the microphone and read it out loud.', 'Good try! Tap and read it again.', 'Good try! Now tap the answer.', 'I could not hear you. Tap and try again.'].forEach(c);
   const g = t => add('games', t), j = t => add('jobs', t);
   RH.forEach(r => { r.forEach(g); g('Which word rhymes with ' + r[0] + '?'); }); CV.flat().forEach(g); TRUCKS.forEach(t => g(t.name));
@@ -1476,6 +1479,7 @@ addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
 setInterval(() => { // count only minutes he is really playing; after a long pause the clock starts again
   const now = Date.now(); if (now - lastTouch > 5 * 60000) { playedMs = 0; return; } if (now - lastTouch < 60000) { playedMs += 15000; if ($('welcome').hidden) useTick(); }
 }, 15000);
+const howSaid = {}; // the how-to-win line is spoken once per visit to the app on each of the two screens
 function go(name) {
   const screenWas = screen; if (screen === 'play') { stopPlay(); if (name !== 'play') buildId = null; } screen = name; stopVoice(); St.run++; if (T3.ok) T3.hide(); document.body.classList.toggle('playing', name === 'play'); if (R.on) { R.on = false; stopListen(); }
   document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== 's-' + name);
@@ -1485,7 +1489,7 @@ function go(name) {
   const begin = () => {if (name === 'play') startPlay(); if (name === 'home') showHero(); if (name === 'stories') drawStories(); if (name === 'story') startStory(); if (name === 'yard') startYard(); if (name === 'road') startRoad(); if (name === 'garage') drawGarage(); if (name === 'shop') drawShop(); if (name === 'rhyme') startRhyme(); if (name === 'convoy') startConvoy(); if (name === 'match') startMatch(); if (name === 'math') startMath(); if (name === 'lab') startLab(); };
   const gk = name === 'story' ? 'stories' : name; $('guideOv').hidden = true;
   if (name !== 'shop' && screenWas === 'shop') syncFit();
-  if (name === 'home' || name === 'play' || name === 'garage' || name === 'stories' || name === 'shop') { begin(); const k = name === 'home' && !(state.seen || {}).first ? 'first' : gk; if (name !== 'stories' && Bolt.want(k)) Bolt.show(k); }
+  if (name === 'home' || name === 'play' || name === 'garage' || name === 'stories' || name === 'shop') { begin(); const k = name === 'home' && !(state.seen || {}).first ? 'first' : gk; if (name !== 'stories' && Bolt.want(k)) Bolt.show(k); if ((name === 'stories' || name === 'garage') && !howSaid[name] && state.owned.length < TRUCKS.length) { howSaid[name] = 1; const line = name === 'stories' ? 'Finish a story to win its truck.' : "Read a truck's story to win it."; setTimeout(() => { if (screen === name) say(line); }, 700); } }
   else if (Bolt.want(gk)) Bolt.show(gk, () => { if (screen === name) begin(); }); else begin();
 }
 
@@ -1497,8 +1501,8 @@ function drawStories() {
   STORIES.forEach(st => {
     if (st.lv !== last) { last = st.lv; const h = el('div', 'lvhead', 'Level ' + st.lv + (st.lv === 1 ? ': first trucks' : st.lv === 2 ? ': working machines' : ': the big machines')); if (st.lv > lic) h.appendChild(el('span', '', 'Needs the level ' + st.lv + ' licence')); g.appendChild(h); lg = -1; }
     if (TGR[st.truck] !== lg) { lg = TGR[st.truck]; g.appendChild(el('div', 'grhead', GROUPS[lg][0])); }
-    const open = st.lv <= lic, done = state.stories.includes(st.id), b = el('button', 'car' + (open ? '' : ' locked')); b.type = 'button'; const pic = el('div', 'pic'); putPic(pic, st.truck); b.appendChild(pic);
-    const nm = el('div', 'nm'); nm.appendChild(el('span', '', st.title)); nm.appendChild(el('small', done ? 'ok' : '', done ? 'DONE' : !open ? 'LOCKED' : state.owned.includes(st.win) ? 'READ AGAIN' : 'WINS A TRUCK')); b.appendChild(nm);
+    const open = st.lv <= lic, done = state.stories.includes(st.id), wins = open && !done && !state.owned.includes(st.win), b = el('button', 'car' + (open ? '' : ' locked')); b.type = 'button'; const pic = el('div', 'pic'); putPic(pic, st.truck); if (wins) pic.appendChild(el('span', 'win', 'WIN ME')); b.appendChild(pic);
+    const nm = el('div', 'nm'); nm.appendChild(el('span', '', st.title)); nm.appendChild(el('small', done ? 'ok' : wins ? 'win2' : '', done ? 'DONE' : !open ? 'LOCKED' : state.owned.includes(st.win) ? 'READ AGAIN' : 'FINISH IT TO WIN THIS TRUCK')); b.appendChild(nm);
     b.addEventListener('click', () => openStory(st)); g.appendChild(b);
   });
 }
@@ -2002,14 +2006,32 @@ const PLANS = {
   bridge: { name: 'A creek bridge', intro: 'A bridge needs strong legs to cross the water.', done: 'You built a bridge! Now cars can cross the creek.', steps: [
     ['Drill holes with the drill rig.', 'Deep holes keep the posts from tipping.'], ['Pour the posts with the mixer truck.', 'Concrete posts hold up the bridge.'], ['Lay the steel beams with the crane.', 'Beams reach across the water.'], ['Set the deck with the crane.', 'The deck is the part you drive on.']] },
   road: { name: 'A new road', intro: 'A road is built in layers, like a cake.', done: 'You built a road! The cars can roll.', steps: [
-    ['Smooth the dirt with the grader.', 'A smooth base makes a smooth road.'], ['Lay the blacktop with the paver.', 'Hot blacktop is soft, so it can be shaped.'], ['Press it flat with the roller.', 'Pressing makes the road hard and strong.']] }
+    ['Smooth the dirt with the grader.', 'A smooth base makes a smooth road.'], ['Lay the blacktop with the paver.', 'Hot blacktop is soft, so it can be shaped.'], ['Press it flat with the roller.', 'Pressing makes the road hard and strong.']] },
+  pool: { name: 'A swimming pool', intro: 'A pool starts as a big hole in the ground.', done: 'You built a pool! Time for a swim.', steps: [
+    ['Dig the hole with the excavator.', 'The dirt goes in a pile to haul away.'], ['Pour the pool walls with the pump truck.', 'Concrete walls keep the water in.'], ['Fill the pool with the water truck.', 'A pool this size holds a lot of water.']] },
+  pipe: { name: 'A water pipe', intro: 'Water gets to a house through a pipe under the ground.', done: 'You laid the pipe! Now the water can flow.', steps: [
+    ['Cut the trench with the trencher.', 'A trench is a long, thin ditch.'], ['Lay the pipes with the pipe layer.', 'Each pipe fits into the next one.'], ['Fill the trench with the backhoe.', 'The dirt goes back on top to hide the pipe.']] },
+  turbine: { name: 'A wind turbine', intro: 'A wind turbine makes power from the wind.', done: 'You built a wind turbine! Look at it spin.', steps: [
+    ['Drill the hole with the drill rig.', 'A tall tower needs a deep base.'], ['Pour the base with the mixer truck.', 'A heavy base keeps the tower from tipping.'], ['Stack the tower with the big crane.', 'The tower comes in two pieces.'], ['Lift the blades with the big crane.', 'The wind pushes the blades around.']] },
+  repave: { name: 'Fix the old road', intro: 'An old road gets cracks and holes.', done: 'You fixed the road! It is smooth again.', steps: [
+    ['Grind off the top with the milling machine.', 'Put the drum down. It chews up the old road.'], ['Sweep it clean with the street sweeper.', 'New paint will not stick to dust.'], ['Paint the lines with the line painter.', 'Lines show drivers where to go.']] },
+  cabin: { name: 'A log cabin', intro: 'A log cabin is built from trees.', done: 'You built a log cabin! It is warm inside.', steps: [
+    ['Cut the trees with the feller buncher.', 'Three trees make enough logs.'], ['Stack the logs with the forwarder.', 'Logs lock together at the corners.'], ['Put the roof on with the knuckle boom truck.', 'A roof keeps out the snow.']] },
+  runway: { name: 'Clear the runway', intro: 'A plane can not take off in deep snow.', done: 'You cleared the runway! The plane can fly.', steps: [
+    ['Blow the deep snow off with the snow blower.', 'Switch the blower on and drive the strip.'], ['Scrape the rest with the snow plow.', 'The plow gets down to the blacktop.'], ['Spray the plane with the deicer truck.', 'Ice on the wings is too heavy to fly.']] }
 };
 const BUILD_HOW = { drive: 'Drive back and forth over the yellow arrow spot.', work: 'Park close and run the machine.', place: 'Tap Grab on a piece. Carry it over. Tap Drop.' };
 const num = (x, y, n) => `<circle cx="${x}" cy="${y}" r="11" fill="#fff" stroke="none"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Bungee, sans-serif" font-size="13" fill="#1f4e8c" stroke="none">${n}</text>`;
 const BLUE = { // the drawings, in white line on blue like a real plan
   house: `<svg viewBox="0 0 240 170" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M20 150 H220" stroke-dasharray="6 5"/><rect x="50" y="134" width="140" height="12"/><rect x="60" y="78" width="120" height="56"/><path d="M48 78 L120 30 L192 78 Z"/><rect x="78" y="100" width="24" height="34"/><rect x="128" y="96" width="30" height="22"/>${num(28, 136, 1)}${num(210, 136, 2)}${num(40, 100, 3)}${num(160, 44, 4)}</svg>`,
   bridge: `<svg viewBox="0 0 240 170" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M10 150 q15 -10 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/><path d="M66 150 v14 M174 150 v14" stroke-dasharray="4 4"/><rect x="56" y="92" width="20" height="58"/><rect x="164" y="92" width="20" height="58"/><rect x="40" y="78" width="160" height="14"/><rect x="30" y="64" width="180" height="12"/><path d="M30 64 v-18 H210 v18 M60 46 v18 M90 46 v18 M120 46 v18 M150 46 v18 M180 46 v18" stroke-width="2"/>${num(120, 158, 1)}${num(40, 120, 2)}${num(120, 106, 3)}${num(222, 84, 4)}</svg>`,
-  road: `<svg viewBox="0 0 240 170" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M20 140 H220 V118 H20 Z"/><path d="M20 118 V96 H220 V118"/><path d="M20 96 V78 H220 V96"/><path d="M34 60 h24 M78 60 h24 M122 60 h24 M166 60 h24" stroke-width="4"/><path d="M20 44 H220 M20 76 H220" stroke-dasharray="6 5" stroke-width="2"/>${num(120, 129, 1)}${num(120, 107, 2)}${num(120, 87, 3)}</svg>`
+  road: `<svg viewBox="0 0 240 170" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M20 140 H220 V118 H20 Z"/><path d="M20 118 V96 H220 V118"/><path d="M20 96 V78 H220 V96"/><path d="M34 60 h24 M78 60 h24 M122 60 h24 M166 60 h24" stroke-width="4"/><path d="M20 44 H220 M20 76 H220" stroke-dasharray="6 5" stroke-width="2"/>${num(120, 129, 1)}${num(120, 107, 2)}${num(120, 87, 3)}</svg>`,
+  pool: `<svg viewBox="0 0 240 170" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M14 60 H226" stroke-dasharray="6 5"/><path d="M50 60 V130 H190 V60"/><path d="M58 60 V122 H182 V60" stroke-width="2"/><path d="M58 84 q10 -8 20 0 t20 0 t20 0 t20 0 t20 0 t20 0" stroke-width="2"/><path d="M190 60 h26 M206 60 v-16 h-22"/><path d="M26 60 q10 -22 22 0"/>${num(36, 30, 1)}${num(120, 142, 2)}${num(120, 104, 3)}</svg>`,
+  pipe: `<svg viewBox="0 0 240 170" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M14 56 H226" stroke-dasharray="6 5"/><path d="M30 56 V120 H210 V56"/><rect x="38" y="92" width="52" height="22" rx="4"/><rect x="94" y="92" width="52" height="22" rx="4"/><rect x="150" y="92" width="52" height="22" rx="4"/><path d="M30 78 q22 -12 45 0 t45 0 t45 0 t45 0" stroke-width="2" stroke-dasharray="4 4"/><path d="M196 56 v-22 h-10 v22 M182 40 h18"/>${num(22, 136, 1)}${num(120, 132, 2)}${num(120, 68, 3)}</svg>`,
+  turbine: `<svg viewBox="0 0 240 170" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M20 150 H220" stroke-dasharray="6 5"/><path d="M112 150 v12 h16 v-12" stroke-dasharray="4 4"/><rect x="98" y="140" width="44" height="10"/><path d="M114 140 L116 96 H124 L126 140 Z"/><path d="M116 96 L117 54 H123 L124 96"/><circle cx="120" cy="48" r="6"/><path d="M120 42 L116 8 L124 12 Z M125 51 L156 66 L150 72 Z M115 51 L84 66 L90 72 Z"/>${num(150, 158, 1)}${num(78, 144, 2)}${num(144, 104, 3)}${num(168, 36, 4)}</svg>`,
+  repave: `<svg viewBox="0 0 240 170" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M20 120 H220 V60 H20 Z"/><path d="M40 78 l14 8 l-6 10 l12 6 M96 70 l8 12 l-10 8 M150 96 l12 -8 l8 10" stroke-width="2"/><path d="M34 90 h22 M76 90 h22 M118 90 h22 M160 90 h22" stroke-width="4"/><path d="M20 66 H220 M20 114 H220" stroke-width="2" stroke-dasharray="6 5"/><circle cx="188" cy="76" r="7" stroke-width="2"/>${num(60, 138, 1)}${num(120, 138, 2)}${num(180, 138, 3)}</svg>`,
+  cabin: `<svg viewBox="0 0 240 170" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M14 146 H226" stroke-dasharray="6 5"/><path d="M34 146 v-18 M24 128 l10 -34 l10 34 Z"/><path d="M74 146 V84 H186 V146 M74 100 H186 M74 116 H186 M74 132 H186"/><path d="M62 84 L130 38 L198 84 Z"/><rect x="96" y="110" width="24" height="36"/><rect x="142" y="100" width="26" height="20"/><path d="M160 58 v-22 h14 v32"/>${num(30, 74, 1)}${num(208, 116, 2)}${num(104, 52, 3)}</svg>`,
+  runway: `<svg viewBox="0 0 240 170" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M16 128 H224 V86 H16 Z"/><path d="M30 107 h20 M70 107 h20 M110 107 h20 M150 107 h20 M190 107 h20" stroke-width="4"/><path d="M16 86 q12 -14 24 0 t24 0 t24 0" stroke-width="2"/><path d="M130 52 H206 l10 -8 M150 52 l-14 -22 h10 l22 22 M150 52 l-10 14 h10 l18 -14 M206 44 l6 -16 h6 l-2 16"/><path d="M130 52 q-10 2 -10 6 h30"/>${num(52, 68, 1)}${num(120, 142, 2)}${num(190, 22, 3)}</svg>`
 };
 let buildId = null; const Bd = { st: -1, over: false };
 function openBuild() {
@@ -2428,7 +2450,7 @@ function tryAll(on) { // try-out mode: open every truck without losing the real 
 }
 function openSettings() {
   $('setS').value = state.lv.s; $('setM').value = state.mic ? 1 : 0; $('setR').value = state.slow ? 1 : 0; $('setX').value = state.sfx ? 1 : 0; $('setMu').value = state.music ? 1 : 0; $('setB').value = String(state.rest == null ? 20 : state.rest); $('setAll').value = state.real ? 1 : 0; $('setMath').value = state.mlv == null ? '' : String(state.mlv); $('setOpen').value = String(state.open || 0); timeSettings(); $('eyeOn').value = Eye.E().on && Eye.running() ? '1' : '0'; Eye.info();
-  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.30.2'].join('\n');
+  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.31.0'].join('\n');
   $('setReset').textContent = 'Reset progress'; $('setOv').hidden = false;
 }
 function applySettings() { state.lv.s = +$('setS').value; state.mic = $('setM').value === '1'; state.slow = $('setR').value === '1'; state.sfx = $('setX').value === '1'; state.music = $('setMu').value === '1'; state.rest = +$('setB').value; save(); Snd.music(false); Snd.music(screen === 'home'); }

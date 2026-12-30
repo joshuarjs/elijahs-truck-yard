@@ -18,6 +18,7 @@ A learn-to-read game for a young truck fan, built around real work vehicles: con
 | Science lab | Science questions on animals, plants, the body, space, weather, materials and machines. |
 | Garage | Every vehicle with its facts, sorted into seven groups. |
 | Workshop | Paint, horns, places, weather and setups (trailers, loads and attachments). |
+| Build site | Nine plans to build step by step with a crew of three trucks: a house, a bridge, a road, a pool, a water pipe, a wind turbine, a road repair, a log cabin and a snowy runway. |
 | Drive | A 3D yard where up to three unlocked vehicles can be driven and worked: dig and haul rocks, lift loads, tow, plow, pick up riders and more. |
 
 At the moment there are 88 vehicles, 108 stories and 127 science questions. Vehicles unlock through three licence levels as stories are finished.
@@ -47,4 +48,4 @@ To host a copy elsewhere, put the files on any https web host. Opening `index.ht
 
 Vehicles are generic models. No maker badges or company liveries are used.
 
-Version 1.30.2
+Version 1.31.0
