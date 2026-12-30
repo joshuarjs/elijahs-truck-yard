@@ -48,4 +48,4 @@ To host a copy elsewhere, put the files on any https web host. Opening `index.ht
 
 Vehicles are generic models. No maker badges or company liveries are used.
 
-Version 1.34.0
+Version 1.34.1
