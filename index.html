@@ -173,7 +173,7 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
   background:linear-gradient(var(--sky) 0 78%,var(--dirt) 78%)}
 .job .pic svg{height:100%;width:auto;max-width:100%}
 .pic.photo{padding:0!important;background:#7a5636!important}
-.pic.photo img{display:block;width:100%;height:100%;object-fit:cover;background:#8a6540}
+.pic.photo.lot,.pic.photo.lot img{background:#55585d!important}.pic.photo img{display:block;width:100%;height:100%;object-fit:cover;background:#8a6540}
 .job .pic .abc{font:700 clamp(34px,4.8vw,64px)/1 var(--read);align-self:center;letter-spacing:.02em;white-space:nowrap;color:var(--asphalt)}
 .job .txt{padding:10px 14px 14px;border-top:3px solid var(--asphalt)}
 .job .txt b{display:block;font:400 clamp(15px,2.3vw,21px)/1.15 var(--display)}
@@ -183,7 +183,7 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
 /* the four Trucks tiles each act out what they do: driving, building from a plan, a garage door, new paint */
 .job .pic.fx{position:relative;overflow:hidden;padding:0!important;display:block;background:linear-gradient(#8fc7ea 0 58%,#b98654 58%)!important}.fx>i,.fx>span,.fx>svg{position:absolute;display:block}
 .job .pic.fx>img{position:absolute;display:block;animation:none;width:auto;max-width:none;object-fit:contain;background:none}
-.fx .reel{left:-4%;width:108%;aspect-ratio:1.6;top:50%;transform:translateY(-50%);background-repeat:no-repeat;background-size:800% 100%;animation:fxReel8 .5s steps(8) infinite}@keyframes fxReel8{from{background-position-x:0}to{background-position-x:114.2857%}}@keyframes fxReel24{from{background-position-x:0}to{background-position-x:104.3478%}}
+.fx .reel{left:-4%;width:108%;aspect-ratio:1.6;top:50%;transform:translateY(-50%);background-repeat:no-repeat;background-size:2000% 100%;animation:fxReel20 1.15s steps(20) infinite}@keyframes fxReel20{from{background-position-x:0}to{background-position-x:105.2632%}}@keyframes fxReel24{from{background-position-x:0}to{background-position-x:104.3478%}}
 .job .pic.fx-drive{background:#b98654!important}
 .fx-drive .stick{left:5px;bottom:5px;width:22%;max-width:34px;aspect-ratio:1;border-radius:50%;background:#fffdf6e6;border:3px solid #2B2F36}.fx-drive .stick b{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23% 0 0 -23%;border-radius:50%;background:#F6B416;border:2px solid #2B2F36;animation:fxStick 3s ease-in-out infinite}
 @keyframes fxStick{0%,100%{transform:translate(45%,0)}35%{transform:translate(40%,-35%)}70%{transform:translate(40%,30%)}}
@@ -1609,10 +1609,10 @@ function truckPic(id) { // a picture of one of the game's own trucks, so the pic
 }
 const picFill = (box, e) => { box.textContent = ''; e.split(' ').forEach(t => box.appendChild(t[0] === '#' ? truckPic(t.slice(1)) : el('span', '', t))); };
 const picQ = []; let picBusy = false;
-function putPic(box, id) { // a 3D photo of the truck (made a moment later, in turn), or the flat drawing if 3D is not available
+function putPic(box, id, lot) { // a 3D photo of the truck (made a moment later, in turn), or the flat drawing if 3D is not available
   if (!T3.ok) { box.innerHTML = truckSVG(id); return; }
-  box.textContent = ''; box.classList.add('photo'); const i = new Image(); i.alt = ''; box.appendChild(i); picQ.push([i, id]);
-  if (!picBusy) { picBusy = true; setTimeout(function next() { let n = 0; if (screen === 'play') return setTimeout(next, 500); while (picQ.length && n < 2) { const [img, tid] = picQ.shift(); if (!img.isConnected) continue; const th = T3.thumb(tid); if (th) img.src = th.url; else if ((img._try = (img._try || 0) + 1) < 60) { picQ.push([img, tid]); n = 2; } n++; } if (picQ.length) setTimeout(next, n > 2 ? 300 : 30); else picBusy = false; }, 20); }
+  box.textContent = ''; box.classList.add('photo'); const i = new Image(); i.alt = ''; box.appendChild(i); if (lot) box.classList.add('lot'); picQ.push([i, id, lot]);
+  if (!picBusy) { picBusy = true; setTimeout(function next() { let n = 0; if (screen === 'play') return setTimeout(next, 500); while (picQ.length && n < 2) { const [img, tid, lt] = picQ.shift(); if (!img.isConnected) continue; const th = T3.thumb(tid, false, lt); if (th) img.src = th.url; else if ((img._try = (img._try || 0) + 1) < 60) { picQ.push([img, tid, lt]); n = 2; } n++; } if (picQ.length) setTimeout(next, n > 2 ? 300 : 30); else picBusy = false; }, 20); }
 }
 
 /* ---------- game 2: sorting yard ---------- */
@@ -2346,7 +2346,7 @@ function drawGarage() {
     if (TGR[t.id] !== lg) { lg = TGR[t.id]; const n = TRUCKS.filter(x => TGR[x.id] === lg), h = el('div', 'lvhead', GROUPS[lg][0]); h.appendChild(el('span', '', n.filter(x => state.owned.includes(x.id)).length + ' of ' + n.length)); g.appendChild(h); }
     const own = state.owned.includes(t.id), sty = STORIES.find(x => x.win === t.id && !state.stories.includes(x.id)) || STORIES.find(x => x.win === t.id), can = !own && sty && sty.lv <= licence();
     const b = el('button', 'car' + (own ? '' : ' locked') + (can ? ' can' : '')); b.type = 'button';
-    const pic = el('div', 'pic'); putPic(pic, t.id); b.appendChild(pic);
+    const pic = el('div', 'pic'); putPic(pic, t.id, true); b.appendChild(pic);
     const nm = el('div', 'nm'); nm.appendChild(el('span', '', own ? t.name : '???'));
     nm.appendChild(el('small', '', own ? (state.read.includes(t.id) ? 'FACTS READ' : 'READ THE FACTS') : can ? 'READ ITS STORY' : 'LEVEL ' + TLV[t.id])); b.appendChild(nm);
     b.setAttribute('aria-label', own ? t.name : 'Locked truck, level ' + TLV[t.id]);
@@ -2362,7 +2362,7 @@ function factStep(d) { const L = factList(), i = L.indexOf(factTruck); if (L.len
 function openFacts(t) {
   { const L = factList(), i = L.indexOf(t); $('fPrev').hidden = $('fNext').hidden = L.length < 2; $('fCount').textContent = L.length > 1 && i >= 0 ? 'Swipe for the next truck. ' + (i + 1) + ' of ' + L.length : ''; }
   factTruck = t; $('fName').textContent = t.name; $('factOv').hidden = false;
-  if (T3.ok && T3.show($('fPic'), t.id, { drag: true, roll: true, swing: .5 })) $('fPic').className = 'big live'; else { $('fPic').className = 'big show'; $('fPic').innerHTML = truckSVG(t.id); }
+  if (T3.ok && T3.show($('fPic'), t.id, { drag: true, roll: true, swing: .5, lot: true })) $('fPic').className = 'big live'; else { $('fPic').className = 'big show'; $('fPic').innerHTML = truckSVG(t.id); }
   const box = $('fFacts'); box.textContent = '';
   t.facts.forEach(f => {
     const row = el('div', 'fact'), h = el('button', 'hear'); h.type = 'button'; h.setAttribute('aria-label', 'Hear this fact');
@@ -2471,16 +2471,16 @@ function tryAll(on) { // try-out mode: open every truck without losing the real 
 }
 function openSettings() {
   $('setS').value = state.lv.s; $('setM').value = state.mic ? 1 : 0; $('setR').value = state.slow ? 1 : 0; $('setX').value = state.sfx ? 1 : 0; $('setMu').value = state.music ? 1 : 0; $('setB').value = String(state.rest == null ? 20 : state.rest); $('setAll').value = state.real ? 1 : 0; $('setMath').value = state.mlv == null ? '' : String(state.mlv); $('setOpen').value = String(state.open || 0); timeSettings(); $('eyeOn').value = Eye.E().on && Eye.running() ? '1' : '0'; Eye.info();
-  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.36.0'].join('\n');
+  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.37.0'].join('\n');
   $('setReset').textContent = 'Reset progress'; $('setOv').hidden = false;
 }
 function applySettings() { state.lv.s = +$('setS').value; state.mic = $('setM').value === '1'; state.slow = $('setR').value === '1'; state.sfx = $('setX').value === '1'; state.music = $('setMu').value === '1'; state.rest = +$('setB').value; save(); Snd.music(false); Snd.music(screen === 'home'); }
 function tileFx() { // the four Trucks tiles on the home screen act out what they do
-  if (!T3.ok) return; const pic = id => $(id).querySelector('.pic') || document.querySelector('.job[data-go="' + id + '"] .pic'), bare = id => { const th = T3.thumb(id, true); return th ? th.url : ''; }, full = id => { const th = T3.thumb(id); return th ? th.url : ''; };
+  if (!T3.ok) return; const pic = id => $(id).querySelector('.pic') || document.querySelector('.job[data-go="' + id + '"] .pic'), bare = id => { const th = T3.thumb(id, true); return th ? th.url : ''; }, full = (id, lot) => { const th = T3.thumb(id, false, lot); return th ? th.url : ''; };
   const set = (el, cls, html) => { el.removeAttribute('data-truck'); el.className = 'pic fx ' + cls; el.innerHTML = html; };
-  const dv = T3.strip('dump', 8, 'drive'); if (dv) set(pic('jobPlay'), 'fx-drive', '<i class="reel" style="background-image:url(' + dv + ')"></i><span class="stick"><b></b></span>');
+  const dv = T3.strip('dump', 20, 'drive'); if (dv) set(pic('jobPlay'), 'fx-drive', '<i class="reel" style="background-image:url(' + dv + ')"></i><span class="stick"><b></b></span>');
   const cr = full('crane'); if (cr) set(pic('jobBuild'), 'fx-build', '<img alt="" src="' + cr + '"><svg class="plan" viewBox="0 0 115 100"><path d="M18 84 H97"/><path d="M28 84 V48 H87 V84"/><path d="M20 48 L57 18 L95 48"/><circle cx="94" cy="20" r="11"/></svg>');
-  const gp = document.querySelector('.job[data-go="garage"] .pic'), own = () => state.owned.slice(-6), g0 = full(own()[0] || 'dump'); if (gp && g0) { set(gp, 'fx-garage', '<img alt="" src="' + g0 + '"><i class="door"></i>'); let n = 0; gp.querySelector('.door').addEventListener('animationiteration', () => { if (screen !== 'home') return; const o = own(); n = (n + 1) % o.length; const u = full(o[n]); if (u) gp.querySelector('img').src = u; }); }
+  const gp = document.querySelector('.job[data-go="garage"] .pic'), own = () => state.owned.slice(-6), g0 = full(own()[0] || 'dump', true); if (gp && g0) { set(gp, 'fx-garage', '<img alt="" src="' + g0 + '"><i class="door"></i>'); let n = 0; gp.querySelector('.door').addEventListener('animationiteration', () => { if (screen !== 'home') return; const o = own(); n = (n + 1) % o.length; const u = full(o[n], true); if (u) gp.querySelector('img').src = u; }); }
   const sp = document.querySelector('.job[data-go="shop"] .pic'), pk = T3.strip('pickup', 6, 'shop', [{}, { paint: 0xd62828, acc: ['lightbar'] }, { paint: 0x1d6fd1, acc: ['bullbar', 'stacks'] }, { paint: 0x1f9d55, acc: ['beacon', 'worklights'] }, { paint: 0xf26a1b, acc: ['flag', 'bullbar'] }, { paint: 0x7a3fb0, acc: ['lightbar', 'stacks', 'bullbar'] }]); if (sp && pk) set(sp, 'fx-paint', '<i class="reel" style="background-image:url(' + pk + ')"></i><i class="flash"></i>');
 }
 function refresh() { syncFit(); showBolts(); if (screen === 'home') licPaint(); if (screen === 'garage') drawGarage(); if (screen === 'stories') drawStories(); }

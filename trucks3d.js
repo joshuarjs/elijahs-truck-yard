@@ -1284,6 +1284,8 @@
     M.vest = std(0xf26a1b, .8, 0); M.skin = std(0xc98f6b, .8, 0); M.bristle = std(0xd9741f, .9, 0, { side: THREE.DoubleSide });
     const dirtTex = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#7a5636'; c.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = Math.random(); c.fillStyle = v < .5 ? 'rgba(70,45,22,.22)' : v < .85 ? 'rgba(190,150,105,.2)' : 'rgba(120,120,115,.3)'; const s = Math.random() * 3 + .6; c.fillRect(Math.random() * w, Math.random() * h, s, s); } for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(60,38,18,.07)'; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 20 + Math.random() * 50, 0, 7); c.fill(); } });
     dirtTex.wrapS = dirtTex.wrapT = THREE.RepeatWrapping; dirtTex.repeat.set(26, 26);
+    const lotTex = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#4a4d52'; c.fillRect(0, 0, w, h); for (let i = 0; i < 12000; i++) { const v = Math.random(); c.fillStyle = v < .55 ? 'rgba(25,27,30,.22)' : v < .9 ? 'rgba(150,153,158,.16)' : 'rgba(205,205,200,.2)'; const s = Math.random() * 2 + .5; c.fillRect(Math.random() * w, Math.random() * h, s, s); } }); lotTex.wrapS = lotTex.wrapT = THREE.RepeatWrapping; lotTex.repeat.set(40, 40);
+    M.lot = new THREE.MeshStandardMaterial({ map: lotTex, roughness: 1, metalness: 0, envMapIntensity: .15 });
     M.ground = new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 1, metalness: 0, envMapIntensity: .25 });
     const grainTex = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#d8d8d8'; c.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { c.fillStyle = Math.random() < .5 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.09)'; const q = Math.random() * 3 + .5; c.fillRect(Math.random() * w, Math.random() * h, q, q); } }); grainTex.wrapS = grainTex.wrapT = THREE.RepeatWrapping; grainTex.repeat.set(40, 40);
     const gm = (hex, rough, metal) => new THREE.MeshStandardMaterial({ map: grainTex, color: lin(hex), roughness: rough == null ? 1 : rough, metalness: metal || 0, envMapIntensity: .3 });
@@ -1427,6 +1429,11 @@
   function allWheels(g) { // every rolling wheel on the machine, including the ones on its trailers; cargo it carries is left out
     if (!g.userData.allw) { const a = []; const walk = n => { if (n.userData.still) return; if (n.userData.wheels) a.push(...n.userData.wheels); n.children.forEach(walk); }; walk(g); g.userData.allw = a.filter((w, i) => a.indexOf(w) === i); } return g.userData.allw; }
   function spin(t, time) { allWheels(t.g).forEach(w => w.rotation.z = -time * 1.2); }
+  let lotG = null;
+  function parkLot(t) { // the garage's parking lot: white bay lines sized to the vehicle, with empty bays on both sides and another row behind
+    const g = new THREE.Group(), s = t.size, c = t.center, w = Math.max(3.2, s.z + 1.5), L = s.x + 1.6, x0 = c.x - L / 2, line = (lx, lz, x, z) => { const m = flat(new THREE.PlaneGeometry(lx, lz), M.whiteLine, x, .012, z); m.receiveShadow = true; g.add(m); }, n = Math.max(4, Math.ceil(26 / w));
+    for (let i = -n; i < n; i++) { const z = c.z + (i + .5) * w; line(L, .13, c.x, z); line(L, .13, x0 - L / 2, z); } line(.13, (n * 2 - 1) * w, x0, c.z); return g;
+  }
   let room = null; const RM = {};
   function shopRoom(t) { // the Workshop's room, built to fit the machine: walls stand clear of it on every side, and the wall fittings repeat along a long wall
     const c = (hex, r) => RM[hex] || (RM[hex] = std(hex, r == null ? .9 : r, 0)), g = new THREE.Group(), s = t.size, ce = t.center, hx = Math.max(5.2, s.x / 2 + 2.4), hz = Math.max(3.6, s.z / 2 + 2.0, (t.g.userData.reach || 0) + 1.2), H = Math.max(7, s.y + 3);
@@ -1454,6 +1461,7 @@
     cur.g.position.y += Math.sin(k * Math.PI * 3) * .12 * k; // a little hop when a word is spelled
     const theta = base + (opts.turn ? time * opts.turn : 0) + (dragging ? 0 : Math.sin(time * .22) * (opts.swing == null ? .55 : opts.swing)); // turn: keeps going all the way round, for showing a truck off
     frame(cur, theta, opts.phi || .26, w / h, opts.zoom);
+    if (opts.lot) { if (!lotG || lotG.parent !== stage || lotG.userData.t !== cur) { if (lotG && lotG.parent) lotG.parent.remove(lotG); lotG = parkLot(cur); lotG.userData.t = cur; stage.add(lotG); } ground.material = M.lot; props.visible = false; }
     if (opts.shop) { if (!room || room.parent !== stage || room.userData.t !== cur) { if (room && room.parent) room.parent.remove(room); room = shopRoom(cur); room.userData.t = cur; stage.add(room); } scene.background = ROOMBG; ground.visible = props.visible = false; roomCull(); }
     renderer.render(scene, camera); cur.g.position.y = 0;
   }
@@ -1508,22 +1516,24 @@
     clearStage(); setSky('day'); setTruck(t); t.g.position.set(0, 0, 0); t.g.rotation.y = 0; t.update(0); t.update(0, 'idle'); if (t.g.userData.legs) t.g.userData.legs(0); renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0x000000, 0);
     scene.background = drive ? sky : shop ? new THREE.Color(0x2a2d33) : null; ground.visible = drive; props.visible = false; const dash = [];
     if (shop) { rd.add(shopRoom(t)); scene.add(rd); }
-    if (drive) { const rm = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 1, metalness: 0, envMapIntensity: 0 }), road = flat(new THREE.PlaneGeometry(260, 7.2), rm, 0, .02, 0); road.receiveShadow = true; rd.add(road); [1, -1].forEach(k => rd.add(flat(new THREE.PlaneGeometry(260, .16), M.whiteLine, 0, .03, k * 3.3))); for (let i = -20; i < 20; i++) { const d = flat(new THREE.PlaneGeometry(2.2, .18), M.paint, i * 4.4, .03, 0); d.userData.x = i * 4.4; dash.push(d); rd.add(d); } scene.add(rd); }
+    if (drive) { const rm = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 1, metalness: 0, envMapIntensity: 0 }), road = flat(new THREE.PlaneGeometry(260, 7.2), rm, 0, .02, 0); road.receiveShadow = true; rd.add(road); [1, -1].forEach(k => rd.add(flat(new THREE.PlaneGeometry(260, .16), M.whiteLine, 0, .03, k * 3.3))); for (let i = -20; i < 20; i++) { const d = flat(new THREE.PlaneGeometry(2.2, .18), M.paint, i * 5, .03, 0); d.userData.x = i * 5; dash.push(d); rd.add(d); } scene.add(rd); }
     for (let i = 0; i < n; i++) { const f = i / n; if (shop) { delete cache[id]; FIT[id] = looks[i] || {}; t = get(id); setTruck(t); t.g.position.set(0, 0, 0); t.g.rotation.y = 0; frame(t, .9, .26, W / H, .86); renderer.render(scene, camera); cx.drawImage(renderer.domElement, i * W, 0); scene.remove(t.g); t.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); continue; }
-      if (drive) { dash.forEach(d => d.position.x = d.userData.x - f * 4.4); allWheels(t.g).forEach(w => w.rotation.z = -f * Math.PI / 2 * 3); frame(t, Math.PI, .3, W / H, .95); camera.position.set(t.center.x - t.size.x / 2 - 9.5, 5.6, t.center.z + 2.2); camera.lookAt(t.center.x + 5, 1.5, t.center.z - .3); } else frame(t, f * Math.PI * 2, .26, W / H, .66);
+      if (drive) { dash.forEach(d => d.position.x = d.userData.x - f * 10); M.ground.map.offset.x = f; /* one loop is 10 m: exactly one repeat of the dirt picture and two road dashes, so it joins up */ allWheels(t.g).forEach(w => w.rotation.z = -f * Math.PI * 6); frame(t, Math.PI, .3, W / H, .95); camera.position.set(t.center.x - t.size.x / 2 - 9.5, 5.6, t.center.z + 2.2); camera.lookAt(t.center.x + 5, 1.5, t.center.z - .3); } else frame(t, f * Math.PI * 2, .26, W / H, .66);
       renderer.render(scene, camera); cx.drawImage(renderer.domElement, i * W, 0); }
-    if (shop) { cur = null; delete cache[id]; if (fit0) FIT[id] = fit0; else delete FIT[id]; if (real) cache[id] = real; else { const k = recent.indexOf(id); if (k >= 0) recent.splice(k, 1); } } else allWheels(t.g).forEach(w => w.rotation.z = 0); if (rd.parent) scene.remove(rd);
+    if (shop) { cur = null; delete cache[id]; if (fit0) FIT[id] = fit0; else delete FIT[id]; if (real) cache[id] = real; else { const k = recent.indexOf(id); if (k >= 0) recent.splice(k, 1); } } else allWheels(t.g).forEach(w => w.rotation.z = 0); if (rd.parent) scene.remove(rd); M.ground.map.offset.x = 0;
     scene.background = sky; ground.visible = props.visible = true; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); setTruck(prev); if (keep && host) showSpec(host, keep.spec, keep.sid, keep.li, keep.meta);
     return cv.toDataURL(drive || shop ? 'image/jpeg' : 'image/png', .86);
   };
-  T3.thumb = function (id, bare) {
-    if (!T3.ok) return null; const key = id + (bare ? ':b' : ''); if (thumbs[key]) return thumbs[key]; if (pl) return null; // never disturb the sandbox
+  T3.thumb = function (id, bare, lot) { // lot: parked in the garage's parking lot instead of on the building site
+   
+    if (!T3.ok) return null; const key = id + (bare ? ':b' : lot ? ':l' : ''); if (thumbs[key]) return thumbs[key]; if (pl) return null; // never disturb the sandbox
     const t = get(id), prev = cur, W = bare ? 480 : 560, H = bare ? 300 : 360, size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
     const keep = sc; clearStage(); setSky('day'); setTruck(t); t.g.position.set(0, 0, 0); t.g.rotation.y = 0; t.update(0); t.update(0, 'idle'); if (t.g.userData.legs) t.g.userData.legs(1); renderer.setPixelRatio(1); renderer.setSize(W, H, false);
-    scene.background = bare ? null : sky; ground.visible = props.visible = !bare; renderer.setClearColor(0x000000, 0);
+    scene.background = bare ? null : sky; ground.visible = !bare; props.visible = !bare && !lot; renderer.setClearColor(0x000000, 0); const pk = lot && !bare ? parkLot(t) : null; if (pk) { scene.add(pk); ground.material = M.lot; }
     frame(t, bare ? Math.PI / 2 : .82, bare ? .05 : .24, W / H, bare ? .7 : .8); renderer.render(scene, camera);
     const out = { url: renderer.domElement.toDataURL('image/png') };
     if (bare && t.g.userData.label) { const L = t.g.userData.label, pa = new THREE.Vector3(L.a[0], L.a[1], L.a[2]).project(camera), pb = new THREE.Vector3(L.b[0], L.b[1], L.b[2]).project(camera); out.label = { left: (pa.x + 1) * 50, right: (pb.x + 1) * 50, top: (1 - pb.y) * 50, bottom: (1 - pa.y) * 50 }; }
+    if (pk) { scene.remove(pk); pk.traverse(m => { if (m.geometry) m.geometry.dispose(); }); ground.material = GROUND.dirt; }
     scene.background = sky; ground.visible = props.visible = true; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); setTruck(prev); if (keep && host) showSpec(host, keep.spec, keep.sid, keep.li, keep.meta);
     thumbs[key] = out; return out;
   };

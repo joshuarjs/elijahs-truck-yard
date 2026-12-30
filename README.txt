@@ -1,4 +1,4 @@
-Elijah's Truck Yard - standalone, offline version 1.36.0
+Elijah's Truck Yard - standalone, offline version 1.37.0
 
 What this is
   A folder of plain web files. Put it on any https web host once; after the first
