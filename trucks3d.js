@@ -1448,6 +1448,19 @@
     delete t.fsize; delete t.fcenter; if (bal.parent) bal.parent.remove(bal); hid.forEach(ch => ch.visible = true); scene.background = sky; ground.visible = props.visible = true; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); setTruck(prev); if (keep && host) showSpec(host, keep.spec, keep.sid, keep.li, keep.meta);
     return (cabPic = out);
   };
+  T3.strip = function (id, n, mode) { // a short flip-book for a home tile: 'drive' = rolling down a road, 'turn' = turning on the spot (clear background)
+    if (!T3.ok || pl) return null; const t = get(id), prev = cur, W = 320, H = 200, size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), keep = sc, drive = mode === 'drive';
+    const cv = document.createElement('canvas'); cv.width = W * n; cv.height = H; const cx = cv.getContext('2d'), rd = new THREE.Group();
+    clearStage(); setSky('day'); setTruck(t); t.g.position.set(0, 0, 0); t.g.rotation.y = 0; t.update(0); t.update(0, 'idle'); if (t.g.userData.legs) t.g.userData.legs(0); renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0x000000, 0);
+    scene.background = drive ? sky : null; ground.visible = drive; props.visible = false; const dash = [];
+    if (drive) { const rm = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 1, metalness: 0, envMapIntensity: .1 }), road = flat(new THREE.PlaneGeometry(260, 7.2), rm, 0, .02, 0); road.receiveShadow = true; rd.add(road); [1, -1].forEach(k => rd.add(flat(new THREE.PlaneGeometry(260, .16), M.whiteLine, 0, .03, k * 3.3))); for (let i = -20; i < 20; i++) { const d = flat(new THREE.PlaneGeometry(2.2, .18), M.paint, i * 4.4, .03, 0); d.userData.x = i * 4.4; dash.push(d); rd.add(d); } scene.add(rd); }
+    for (let i = 0; i < n; i++) { const f = i / n;
+      if (drive) { dash.forEach(d => d.position.x = d.userData.x - f * 4.4); allWheels(t.g).forEach(w => w.rotation.z = -f * Math.PI / 2 * 3); frame(t, 1.0, .34, W / H, 1.0); } else frame(t, f * Math.PI * 2, .26, W / H, .66);
+      renderer.render(scene, camera); cx.drawImage(renderer.domElement, i * W, 0); }
+    allWheels(t.g).forEach(w => w.rotation.z = 0); if (drive) scene.remove(rd);
+    scene.background = sky; ground.visible = props.visible = true; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); setTruck(prev); if (keep && host) showSpec(host, keep.spec, keep.sid, keep.li, keep.meta);
+    return cv.toDataURL(drive ? 'image/jpeg' : 'image/png', .86);
+  };
   T3.thumb = function (id, bare) {
     if (!T3.ok) return null; const key = id + (bare ? ':b' : ''); if (thumbs[key]) return thumbs[key]; if (pl) return null; // never disturb the sandbox
     const t = get(id), prev = cur, W = bare ? 480 : 560, H = bare ? 300 : 360, size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
