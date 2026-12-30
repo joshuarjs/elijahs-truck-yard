@@ -737,15 +737,16 @@ body.playing .bar{display:none}
 
 <!-- ============ ROUND DONE ============ -->
 <style>
-.done .dme{width:min(42vh,230px);aspect-ratio:200/250;margin:0 auto 4px}
+.done .dme{width:min(42vh,230px);aspect-ratio:200/250;margin:0 auto 4px}.done .dtruck{display:none}.done.won .dme{position:absolute;left:6%;top:18px;width:min(17vh,104px);margin:0}.done.won .dtruck{display:block;width:min(64%,440px);height:min(38vh,270px);margin:0 auto 8px;border-radius:18px;overflow:hidden;border:3px solid var(--asphalt);background:#bfe3f5}.done .dtruck canvas,.done .dtruck svg{display:block;width:100%;height:100%}.done.won #dAgain{background:var(--paper);color:var(--asphalt)}
 .done p{margin:6px 0 0;text-align:center;font-size:clamp(19px,3vw,26px);font-weight:700;min-height:2.6em}
 #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 .chip{position:fixed;z-index:40;font:400 24px/1 var(--display);color:var(--asphalt);background:var(--yellow);border:3px solid var(--asphalt);border-radius:20px;padding:6px 12px;pointer-events:none}
 </style>
 <div class="ov" id="doneOv" hidden><div class="card done" role="dialog" aria-labelledby="dTitle">
   <div class="dme" id="doneMe" role="img" aria-label="Elijah giving two thumbs up"></div><div class="dbolt" id="doneBolt" aria-hidden="true"></div>
+  <div class="dtruck" id="doneTruck" aria-hidden="true"></div>
   <h2 id="dTitle">Great work, Elijah!</h2><p id="dText"></p>
-  <div class="btnrow"><button class="btn go" id="dAgain">Go again</button><button class="btn plain" id="dHome">Back to the yard</button></div>
+  <div class="btnrow"><button class="btn go" id="dDrive" hidden>Drive it</button><button class="btn go" id="dAgain">Go again</button><button class="btn plain" id="dHome">Back to the yard</button></div>
 </div></div>
 
 <!-- ============ GROWN-UP SETTINGS ============ -->
@@ -1461,12 +1462,14 @@ function confetti() {
   let n = 0; (function step() { g.clearRect(0, 0, cv.width, cv.height); P.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .45; p.a += .2; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .6); g.restore(); }); if (++n < 110) requestAnimationFrame(step); else g.clearRect(0, 0, cv.width, cv.height); })();
 }
 let doneAgain = null;
-function roundDone(text, again, label, bonus) {
+let doneWon = '';
+function roundDone(text, again, label, bonus, wonId) {
   { const P = state.plays || (state.plays = {}), k = screen === 'story' ? 'stories' : screen; P[k] = (P[k] || 0) + 1; bumpUse(U().f, useKey()); }
   bonus = bonus || 3; { const k = screen === 'story' ? 'stories' : screen, L = licence(), d = new Date().toLocaleDateString('en-CA'), D = state.daily.d === d ? state.daily : (state.daily = { d, g: {} });
     if (LIC_GAMES.includes(k)) { const r = state.rd[L] || (state.rd[L] = {}); r[k] = (r[k] || 0) + 1; }
     if (!D.g[k]) { D.g[k] = 1; bonus += 5; text += ' First ' + (TITLES[k === 'stories' ? 'stories' : k] || 'game').toLowerCase() + ' round today: 5 extra.'; } }
-  addBolts(bonus, $('dTitle')); $('dText').textContent = text + ' +' + bonus + ' bonus bolts.'; doneAgain = again; $('dAgain').textContent = label || 'Go again'; $('doneOv').hidden = false;
+  addBolts(bonus, $('dTitle')); $('dText').textContent = text + ' +' + bonus + ' bonus bolts.'; doneAgain = again; $('dAgain').textContent = label || 'Go again'; doneWon = wonId || ''; $('doneOv').querySelector('.card').classList.toggle('won', !!doneWon); $('dDrive').hidden = !doneWon; $('doneOv').hidden = false;
+  if (doneWon) { const box = $('doneTruck'); if (!(T3.ok && T3.show(box, doneWon, { turn: .9, swing: 0, roll: true }))) box.innerHTML = truckSVG(doneWon); } else $('doneTruck').textContent = ''; // the truck he just won turns slowly in the middle
   Eli.put($('doneMe'), 'cheer'); Bolt.put($('doneBolt'), ['cheer', 'dance', 'clap', 'spin'][rnd(4)]); sfx.fanfare(); confetti(); say(/unlocked/.test(text) ? Bolt.WIN : Bolt.CHEER[rnd(Bolt.CHEER.length)]);
 }
 function dots(id, n, on) { const d = $(id); d.textContent = ''; for (let i = 0; i < n; i++) d.appendChild(el('i', i < on ? 'on' : '')); }
@@ -1582,8 +1585,8 @@ async function lineDone() {
   St.li++; dots('stDots', st.lines.length, St.li);
   if (St.li < st.lines.length) return playLine();
   if (!state.stories.includes(st.id)) { state.stories.push(st.id); save(); }
-  let won = ''; [st.win].forEach(id => { const tk = TRUCKS.find(t => t.id === id); if (tk && !state.owned.includes(tk.id)) { state.owned.push(tk.id); save(); won += ' You unlocked the ' + tk.name + '!'; } });
-  roundDone('You finished "' + st.title + '".' + won, () => go('stories'), 'Pick a story', 8); if (won) setTimeout(() => Snd.unlock(), 900);
+  let won = '', wonId = ''; [st.win].forEach(id => { const tk = TRUCKS.find(t => t.id === id); if (tk && !state.owned.includes(tk.id)) { state.owned.push(tk.id); save(); won += ' You unlocked the ' + tk.name + '!'; wonId = tk.id; } });
+  roundDone('You finished "' + st.title + '".' + won, () => go('stories'), 'Pick a story', 8, wonId); if (won) setTimeout(() => Snd.unlock(), 900);
 }
 function truckPic(id) { // a picture of one of the game's own trucks, so the picture always matches the word
   const s = el('span', 'tpic'), name = TRUCKS.find(t => t.id === id).name; if (!T3.ok) { s.innerHTML = truckSVG(id); return s; }
@@ -2450,7 +2453,7 @@ function tryAll(on) { // try-out mode: open every truck without losing the real 
 }
 function openSettings() {
   $('setS').value = state.lv.s; $('setM').value = state.mic ? 1 : 0; $('setR').value = state.slow ? 1 : 0; $('setX').value = state.sfx ? 1 : 0; $('setMu').value = state.music ? 1 : 0; $('setB').value = String(state.rest == null ? 20 : state.rest); $('setAll').value = state.real ? 1 : 0; $('setMath').value = state.mlv == null ? '' : String(state.mlv); $('setOpen').value = String(state.open || 0); timeSettings(); $('eyeOn').value = Eye.E().on && Eye.running() ? '1' : '0'; Eye.info();
-  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.31.2'].join('\n');
+  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.32.0'].join('\n');
   $('setReset').textContent = 'Reset progress'; $('setOv').hidden = false;
 }
 function applySettings() { state.lv.s = +$('setS').value; state.mic = $('setM').value === '1'; state.slow = $('setR').value === '1'; state.sfx = $('setX').value === '1'; state.music = $('setMu').value === '1'; state.rest = +$('setB').value; save(); Snd.music(false); Snd.music(screen === 'home'); }
@@ -2499,6 +2502,7 @@ function start(hot) {
   $('fClose').addEventListener('click', () => { $('factOv').hidden = true; if (T3.ok) T3.hide(); });
   $('fRead').addEventListener('click', () => { if (factTruck && !state.read.includes(factTruck.id)) { state.read.push(factTruck.id); addBolts(5, $('fRead')); sfx.fanfare(); $('fRead').hidden = true; drawGarage(); } });
   $('dAgain').addEventListener('click', () => { $('doneOv').hidden = true; if (doneAgain) doneAgain(); });
+  $('dDrive').addEventListener('click', () => { const id = doneWon; $('doneOv').hidden = true; if (!id) return; buildId = null; playIds = [id]; go('play'); });
   $('setAll').addEventListener('change', () => tryAll($('setAll').value === '1'));
   $('setMath').addEventListener('change', () => { const v = $('setMath').value; state.mlv = v === '' ? null : +v; save(); });
   $('setOpen').addEventListener('change', () => { state.open = +$('setOpen').value; state.licSeen = Math.max(state.licSeen || 1, licence()); save(); refresh(); });

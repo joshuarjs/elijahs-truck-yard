@@ -1400,7 +1400,7 @@
     if (sc) return drawScene(time, k, w / h);
     cur.update(time); if (opts.roll) spin(cur, time); if (cur.g.userData.legs) cur.g.userData.legs(opts.roll ? 0 : 1);
     cur.g.position.y += Math.sin(k * Math.PI * 3) * .12 * k; // a little hop when a word is spelled
-    const theta = base + (dragging ? 0 : Math.sin(time * .22) * (opts.swing == null ? .55 : opts.swing));
+    const theta = base + (opts.turn ? time * opts.turn : 0) + (dragging ? 0 : Math.sin(time * .22) * (opts.swing == null ? .55 : opts.swing)); // turn: keeps going all the way round, for showing a truck off
     frame(cur, theta, opts.phi || .26, w / h, opts.zoom); renderer.render(scene, camera); cur.g.position.y = 0;
   }
   T3.show = function (el, id, o) {
