@@ -749,7 +749,7 @@ body.playing .bar{display:none}
 <style>
 .set label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;font-size:18px;font-weight:700}
 .set select{font:inherit;font-weight:400;padding:8px 10px;border-radius:10px;border:2px solid var(--asphalt);background:#fff;min-width:170px}
-.set .note{font-size:15px;color:#4d5661;margin:12px 0 0;line-height:1.4}
+.set .note{font-size:15px;color:#4d5661;margin:12px 0 0;line-height:1.5}#setStats{white-space:pre-line}
 </style>
 <div class="ov" id="setOv" hidden style="z-index:65"><div class="card set" role="dialog" aria-labelledby="setT">
   <h2 id="setT">Grown-up settings</h2>
@@ -2409,7 +2409,7 @@ function tryAll(on) { // try-out mode: open every truck without losing the real 
 }
 function openSettings() {
   $('setS').value = state.lv.s; $('setM').value = state.mic ? 1 : 0; $('setR').value = state.slow ? 1 : 0; $('setX').value = state.sfx ? 1 : 0; $('setMu').value = state.music ? 1 : 0; $('setB').value = String(state.rest == null ? 20 : state.rest); $('setAll').value = state.real ? 1 : 0; $('setMath').value = state.mlv == null ? '' : String(state.mlv); $('setOpen').value = String(state.open || 0); timeSettings(); $('eyeOn').value = Eye.E().on && Eye.running() ? '1' : '0'; Eye.info();
-  const c = state.conf; $('setStats').textContent = `Stories finished: ${state.stories.length} of ${STORIES.length}. Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}. Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}. Yard rounds: ${state.done.y}. Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}. Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}. The sentence level moves up on its own after 12 right answers. Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}. Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}. ${window.OFF || 'Offline: not set up in this browser.'} Version 1.29.0.`;
+  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.29.1'].join('\n');
   $('setReset').textContent = 'Reset progress'; $('setOv').hidden = false;
 }
 function applySettings() { state.lv.s = +$('setS').value; state.mic = $('setM').value === '1'; state.slow = $('setR').value === '1'; state.sfx = $('setX').value === '1'; state.music = $('setMu').value === '1'; state.rest = +$('setB').value; save(); Snd.music(false); Snd.music(screen === 'home'); }
