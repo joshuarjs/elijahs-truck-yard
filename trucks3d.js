@@ -1448,18 +1448,25 @@
     delete t.fsize; delete t.fcenter; if (bal.parent) bal.parent.remove(bal); hid.forEach(ch => ch.visible = true); scene.background = sky; ground.visible = props.visible = true; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); setTruck(prev); if (keep && host) showSpec(host, keep.spec, keep.sid, keep.li, keep.meta);
     return (cabPic = out);
   };
-  T3.strip = function (id, n, mode) { // a short flip-book for a home tile: 'drive' = rolling down a road, 'turn' = turning on the spot (clear background)
-    if (!T3.ok || pl) return null; const t = get(id), prev = cur, W = 320, H = 200, size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), keep = sc, drive = mode === 'drive';
+  T3.strip = function (id, n, mode, looks) { // a short flip-book for a home tile: 'drive' = seen from the chase camera on a road, 'shop' = parked in a workshop wearing each of looks in turn
+    if (!T3.ok || pl) return null; let t = get(id); const prev = cur, shop = mode === 'shop', real = cache[id], fit0 = FIT[id], W = 320, H = 200, size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), keep = sc, drive = mode === 'drive';
     const cv = document.createElement('canvas'); cv.width = W * n; cv.height = H; const cx = cv.getContext('2d'), rd = new THREE.Group();
     clearStage(); setSky('day'); setTruck(t); t.g.position.set(0, 0, 0); t.g.rotation.y = 0; t.update(0); t.update(0, 'idle'); if (t.g.userData.legs) t.g.userData.legs(0); renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0x000000, 0);
-    scene.background = drive ? sky : null; ground.visible = drive; props.visible = false; const dash = [];
-    if (drive) { const rm = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 1, metalness: 0, envMapIntensity: .1 }), road = flat(new THREE.PlaneGeometry(260, 7.2), rm, 0, .02, 0); road.receiveShadow = true; rd.add(road); [1, -1].forEach(k => rd.add(flat(new THREE.PlaneGeometry(260, .16), M.whiteLine, 0, .03, k * 3.3))); for (let i = -20; i < 20; i++) { const d = flat(new THREE.PlaneGeometry(2.2, .18), M.paint, i * 4.4, .03, 0); d.userData.x = i * 4.4; dash.push(d); rd.add(d); } scene.add(rd); }
-    for (let i = 0; i < n; i++) { const f = i / n;
-      if (drive) { dash.forEach(d => d.position.x = d.userData.x - f * 4.4); allWheels(t.g).forEach(w => w.rotation.z = -f * Math.PI / 2 * 3); frame(t, 1.0, .34, W / H, 1.0); } else frame(t, f * Math.PI * 2, .26, W / H, .66);
+    scene.background = drive ? sky : shop ? new THREE.Color(0x2a2d33) : null; ground.visible = drive; props.visible = false; const dash = [];
+    if (shop) { const c = (hex, r) => std(hex, r == null ? .9 : r, 0), fl = flat(new THREE.PlaneGeometry(60, 60), c(0x8d9299), 0, .01, 0); fl.receiveShadow = true; rd.add(fl);
+      box(rd, 40, 9, .4, c(0xd9dde2), 0, 4.5, -3.6); box(rd, .4, 9, 40, c(0xc3c8ce), -5.2, 4.5, 0); box(rd, 40, 1.1, .46, c(0x2f6fb3), 0, .55, -3.6); box(rd, .46, 1.1, 40, c(0x2a629f), -5.2, .55, 0);
+      [-1, 1].forEach(k => rd.add(flat(new THREE.PlaneGeometry(9.5, .18), M.paint, 0, .02, k * 2.3)));
+      box(rd, 3.4, 2.0, .12, c(0xb98654), .2, 3.3, -3.36); [[-1.0, 3.7, .9, .12], [-.2, 3.5, .14, .9], [.5, 3.6, .7, .14], [1.2, 3.4, .16, 1.0], [-.9, 2.8, .6, .2], [.3, 2.75, .9, .14]].forEach(q => box(rd, q[2], q[3], .08, c(0x3a3d44, .5), q[0] + .2, q[1], -3.28));
+      box(rd, 1.7, 1.5, .9, c(0xd62828, .5), 3.6, .85, -2.9); [1.25, .85, .45].forEach(y => box(rd, 1.5, .06, .04, c(0xe8e8e8, .3), 3.6, y, -2.43)); box(rd, 1.9, .1, 1.0, c(0x2a2d33), 3.6, 1.65, -2.9);
+      [.25, .75, 1.25].forEach(y => cyl(rd, .62, .46, M.rubber, -3.9, y, -2.6, 'y')); box(rd, 2.6, .12, .7, c(0x6b4a2e), -2.6, 2.9, -3.2); [[-3.4, 0xf26a1b], [-2.9, 0x1d6fd1], [-2.4, 0x1f9d55], [-1.9, 0xf5c400]].forEach(q => cyl(rd, .2, .46, c(q[1], .4), q[0], 3.2, -3.2, 'y'));
+      box(rd, 3.0, 1.6, .1, c(0xbfe3f5, .2), -4.98 + .2, 4.2, 1.2).rotation.y = Math.PI / 2; scene.add(rd); }
+    if (drive) { const rm = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 1, metalness: 0, envMapIntensity: 0 }), road = flat(new THREE.PlaneGeometry(260, 7.2), rm, 0, .02, 0); road.receiveShadow = true; rd.add(road); [1, -1].forEach(k => rd.add(flat(new THREE.PlaneGeometry(260, .16), M.whiteLine, 0, .03, k * 3.3))); for (let i = -20; i < 20; i++) { const d = flat(new THREE.PlaneGeometry(2.2, .18), M.paint, i * 4.4, .03, 0); d.userData.x = i * 4.4; dash.push(d); rd.add(d); } scene.add(rd); }
+    for (let i = 0; i < n; i++) { const f = i / n; if (shop) { delete cache[id]; FIT[id] = looks[i] || {}; t = get(id); setTruck(t); t.g.position.set(0, 0, 0); t.g.rotation.y = 0; frame(t, .9, .26, W / H, .86); renderer.render(scene, camera); cx.drawImage(renderer.domElement, i * W, 0); scene.remove(t.g); t.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); continue; }
+      if (drive) { dash.forEach(d => d.position.x = d.userData.x - f * 4.4); allWheels(t.g).forEach(w => w.rotation.z = -f * Math.PI / 2 * 3); frame(t, Math.PI, .3, W / H, .95); camera.position.set(t.center.x - t.size.x / 2 - 9.5, 5.6, t.center.z + 2.2); camera.lookAt(t.center.x + 5, 1.5, t.center.z - .3); } else frame(t, f * Math.PI * 2, .26, W / H, .66);
       renderer.render(scene, camera); cx.drawImage(renderer.domElement, i * W, 0); }
-    allWheels(t.g).forEach(w => w.rotation.z = 0); if (drive) scene.remove(rd);
+    if (shop) { cur = null; delete cache[id]; if (fit0) FIT[id] = fit0; else delete FIT[id]; if (real) cache[id] = real; else { const k = recent.indexOf(id); if (k >= 0) recent.splice(k, 1); } } else allWheels(t.g).forEach(w => w.rotation.z = 0); if (rd.parent) scene.remove(rd);
     scene.background = sky; ground.visible = props.visible = true; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); setTruck(prev); if (keep && host) showSpec(host, keep.spec, keep.sid, keep.li, keep.meta);
-    return cv.toDataURL(drive ? 'image/jpeg' : 'image/png', .86);
+    return cv.toDataURL(drive || shop ? 'image/jpeg' : 'image/png', .86);
   };
   T3.thumb = function (id, bare) {
     if (!T3.ok) return null; const key = id + (bare ? ':b' : ''); if (thumbs[key]) return thumbs[key]; if (pl) return null; // never disturb the sandbox
