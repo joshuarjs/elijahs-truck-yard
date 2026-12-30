@@ -1410,7 +1410,7 @@
     if (ro) ro.disconnect(); if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(el); }
     if (!raf) loop(); return true;
   };
-  T3.hide = function () { host = null; if (raf) { cancelAnimationFrame(raf); raf = 0; } if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement); };
+  T3.hide = function () { if (pl) clearStage(); /* a yard left open (the Workshop's look at a place) must end here, or no truck pictures can be made afterwards */ host = null; if (raf) { cancelAnimationFrame(raf); raf = 0; } if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement); };
   T3.kick = function () { kickAt = performance.now() / 1000; };
   // Still picture of a truck. bare: side view, no ground or sky (see-through background).
   // Lowercase letter outlines from Andika (SIL Open Font License), the app's reading font, so the 3D letters have the same shapes he reads everywhere else.
