@@ -1175,7 +1175,9 @@ function loadPack(name) { // v/<name>.mp3 holds the clips back to back; v/<name>
   return packWait[name];
 }
 const loadClips = () => loadPack('core');
-function findClip(key) { for (const n of [storyPack, 'bolt', 'games', 'facts', 'core']) { const p = packs[n]; if (p && p.idx[key]) return [p, p.idx[key]]; } return null; }
+function findClip(key) { for (const n of [storyPack, 'bolt', 'games', 'facts', 'core'].concat(Object.keys(packs))) { const p = packs[n]; if (p && p.idx[key]) return [p, p.idx[key]]; } return null; }
+let packOf = null; // which pack a text was recorded in, so say() can fetch that pack itself when no screen has loaded it yet
+function homePack(key) { if (!packOf) { packOf = {}; const P = allSpeech(); Object.keys(P).forEach(n => Object.keys(P[n]).forEach(k => { if (!(k in packOf)) packOf[k] = n; })); } return packOf[key]; }
 // Tablets only let a page play sound after a touch, so the first touch wakes the player.
 addEventListener('pointerdown', () => { if (unlocked) return; unlocked = true; try { voice.src = SILENT; const p = voice.play(); if (p) p.catch(() => {}); } catch (e) {} }, true);
 function pickVoice() { try { const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); devVoice = vs.find(v => /Samantha/i.test(v.name)) || vs.find(v => /en-US/i.test(v.lang)) || vs[0] || null; } catch (e) {} }
@@ -1185,7 +1187,7 @@ function say(text, opt = {}) {
   stopVoice(); const tok = sayTok; let slow = state.slow && !opt.ui ? 0.8 : 1; Snd.duck(true); // the slow setting is for what he reads and answers, never for Bolt or instructions
   return new Promise(res => {
     let over = false; const fin = () => { if (!over) { over = true; if (tok === sayTok) Snd.duck(false); res(); } };
-    loadClips().then(() => {
+    loadClips().then(() => { const k = norm(text), n = !findClip(k) && homePack(k); return n ? loadPack(n) : 0; }).then(() => {
       if (tok !== sayTok) return fin();
       const hit = findClip(norm(text)), c = hit && hit[1];
       if (!c) { // no recording for this text: try the device's own voice
@@ -2471,7 +2473,7 @@ function tryAll(on) { // try-out mode: open every truck without losing the real 
 }
 function openSettings() {
   $('setS').value = state.lv.s; $('setM').value = state.mic ? 1 : 0; $('setR').value = state.slow ? 1 : 0; $('setX').value = state.sfx ? 1 : 0; $('setMu').value = state.music ? 1 : 0; $('setB').value = String(state.rest == null ? 20 : state.rest); $('setAll').value = state.real ? 1 : 0; $('setMath').value = state.mlv == null ? '' : String(state.mlv); $('setOpen').value = String(state.open || 0); timeSettings(); $('eyeOn').value = Eye.E().on && Eye.running() ? '1' : '0'; Eye.info();
-  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.37.0'].join('\n');
+  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.37.1'].join('\n');
   $('setReset').textContent = 'Reset progress'; $('setOv').hidden = false;
 }
 function applySettings() { state.lv.s = +$('setS').value; state.mic = $('setM').value === '1'; state.slow = $('setR').value === '1'; state.sfx = $('setX').value === '1'; state.music = $('setMu').value === '1'; state.rest = +$('setB').value; save(); Snd.music(false); Snd.music(screen === 'home'); }
