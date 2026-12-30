@@ -126,6 +126,7 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
 
 <main id="stage" style="flex:1;min-height:0;position:relative;overflow:hidden">
 <div id="buddy" aria-hidden="true"></div>
+<div id="a2hs" hidden><div class="card" role="dialog" aria-labelledby="a2hsT"><h2 id="a2hsT">Play it full screen</h2><p>This is open in Safari, so the toolbar takes up part of the screen. To get the whole screen:</p><ol><li>Tap <svg viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M7.500 7 12 2.500 16.500 7M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> <b>Share</b> in the Safari toolbar.</li><li>Choose <b>Add to Home Screen</b>, then tap <b>Add</b>.</li><li>Close Safari and open <b>Truck Yard</b> from the Home Screen.</li></ol><button id="a2hsX">Not now</button></div></div>
 <div id="welcome"><div class="sign"><div class="wme" id="wMe"></div><div class="mid"><h1><small>Welcome to</small>Elijah's<br>Truck Yard</h1><button class="start" id="wStart">Start</button></div><div class="wbolt" id="wBolt"></div></div><div class="lane" id="wLane" aria-hidden="true"></div></div>
 
 <!-- ============ JOB SITE (home) ============ -->
@@ -192,6 +193,7 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
 @media (min-width:900px){.groups{grid-template-columns:3fr 1fr 2fr}.g-read .jobs{grid-template-columns:repeat(3,1fr)}.g-think .jobs{grid-template-columns:1fr}.g-truck .jobs{grid-template-columns:repeat(2,1fr)}.g-truck .job.wide{grid-column:span 2}
   .grp .jobs .job .pic{height:clamp(62px,11.500vh,104px)}}
 /* ---------- welcome screen ---------- */
+#a2hs[hidden]{display:none!important}#a2hs{position:fixed;inset:0;z-index:90;background:#2B2F36cc;display:grid;place-items:center;padding:16px}#a2hs .card{background:#FFFDF5;color:#2B2F36;border:4px solid #2B2F36;border-radius:22px;padding:22px 26px;max-width:560px;width:100%;font:400 19px/1.45 var(--read)}#a2hs h2{font:400 26px/1.1 var(--display);margin:0 0 8px}#a2hs p{margin:0 0 10px}#a2hs ol{margin:0 0 16px;padding-left:26px}#a2hs li{margin:6px 0}#a2hs svg{width:22px;height:22px;vertical-align:-5px;color:#1f6fd6}#a2hs button{height:56px;padding:0 28px;border-radius:16px;background:#2B2F36;color:#fff;font:400 19px/1 var(--display);display:block;margin-left:auto}
 #welcome[hidden]{display:none!important}
 #welcome{position:absolute;inset:0;z-index:40;background:var(--asphalt);display:grid;grid-template-rows:1fr auto;overflow:hidden}
 #welcome .sign{align-self:center;justify-self:center;display:grid;grid-template-columns:clamp(120px,19vw,210px) auto clamp(90px,13vw,150px);align-items:end;gap:clamp(10px,3vw,34px);padding:0 16px}
@@ -1118,7 +1120,7 @@ STORIES.sort((a, b) => a.lv - b.lv || TORD[a.truck] - TORD[b.truck]);
 
 /* ---------- saved progress ---------- */
 const KEY = 'truckyard.v1';
-const DEF = { v: 1, mute: false, mlv: null, bolts: 0, owned: ['dump'], read: [], stories: [], m2: 0, mic: true, lv: { w: 1, s: 1 }, done: { w: [0, 0, 0], s: [0, 0, 0], y: 0 }, conf: { b: 0, d: 0, p: 0 }, slow: false, sfx: true, music: true, crew: [], land: 'site', wx: 'sun', deck: {}, plays: {}, seen: {}, rest: 20, real: 0, tried: 0, built: {}, use: {}, lim: {}, tm: {}, eye: {}, rd: {}, shop: { paint: [], horn: [], acc: [], mod: [], land: ['site'], wx: ['sun'] }, fit: {}, open: 0, daily: {}, licSeen: 1, t: 0 };
+const DEF = { v: 1, tried3: 0, mute: false, mlv: null, bolts: 0, owned: ['dump'], read: [], stories: [], m2: 0, mic: true, lv: { w: 1, s: 1 }, done: { w: [0, 0, 0], s: [0, 0, 0], y: 0 }, conf: { b: 0, d: 0, p: 0 }, slow: false, sfx: true, music: true, crew: [], land: 'site', wx: 'sun', deck: {}, plays: {}, seen: {}, rest: 20, real: 0, tried: 0, built: {}, use: {}, lim: {}, tm: {}, eye: {}, rd: {}, shop: { paint: [], horn: [], acc: [], mod: [], land: ['site'], wx: ['sun'] }, fit: {}, open: 0, daily: {}, licSeen: 1, t: 0 };
 const fresh = () => JSON.parse(JSON.stringify(DEF));
 function adopt(o) { const s = fresh(); if (!o || o.v !== 1) return s; for (const k in s) if (o[k] != null) s[k] = (typeof s[k] === 'object' && !Array.isArray(s[k])) ? Object.assign(s[k], o[k]) : o[k]; if (!s.owned.includes('dump')) s.owned.push('dump'); return s; }
 let state = fresh();
@@ -2406,7 +2408,7 @@ function tryAll(on) { // try-out mode: open every truck without losing the real 
 }
 function openSettings() {
   $('setS').value = state.lv.s; $('setM').value = state.mic ? 1 : 0; $('setR').value = state.slow ? 1 : 0; $('setX').value = state.sfx ? 1 : 0; $('setMu').value = state.music ? 1 : 0; $('setB').value = String(state.rest == null ? 20 : state.rest); $('setAll').value = state.real ? 1 : 0; $('setMath').value = state.mlv == null ? '' : String(state.mlv); $('setOpen').value = String(state.open || 0); timeSettings(); $('eyeOn').value = Eye.E().on && Eye.running() ? '1' : '0'; Eye.info();
-  const c = state.conf; $('setStats').textContent = `Stories finished: ${state.stories.length} of ${STORIES.length}. Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}. Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}. Yard rounds: ${state.done.y}. Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}. Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}. The sentence level moves up on its own after 12 right answers. Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}. Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}. ${window.OFF || 'Offline: not set up in this browser.'} Version 1.27.1.`;
+  const c = state.conf; $('setStats').textContent = `Stories finished: ${state.stories.length} of ${STORIES.length}. Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}. Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}. Yard rounds: ${state.done.y}. Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}. Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}. The sentence level moves up on its own after 12 right answers. Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}. Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}. ${window.OFF || 'Offline: not set up in this browser.'} Version 1.28.0.`;
   $('setReset').textContent = 'Reset progress'; $('setOv').hidden = false;
 }
 function applySettings() { state.lv.s = +$('setS').value; state.mic = $('setM').value === '1'; state.slow = $('setR').value === '1'; state.sfx = $('setX').value === '1'; state.music = $('setMu').value === '1'; state.rest = +$('setB').value; save(); Snd.music(false); Snd.music(screen === 'home'); }
@@ -2485,10 +2487,12 @@ function start(hot) {
     if (Date.now() - armed < 4000) { const keep = { slow: state.slow, sfx: state.sfx, music: state.music, m2: 1, mic: state.mic, use: state.use, rest: state.rest, lim: state.lim, tm: state.tm, eye: state.eye }; state = Object.assign(fresh(), keep); save(); showBolts(); $('setOv').hidden = true; armed = 0; }
     else { armed = Date.now(); $('setReset').textContent = 'Tap again to erase'; }
   });
-  if (!state.tried2) { if (!state.real) state.real = state.owned.slice(); state.tried = state.tried2 = 1; } // for now every copy starts in try-out mode (Josh is reviewing; Elijah has not seen it)
+  if (!state.tried3) { state.tried3 = state.tried2 = state.tried = 1; if (state.real) tryAll(false); } /* trucks start locked; a copy that was in try-out mode is switched back once, and the grown-up panel can turn it on again */
   if (state.real) { state.owned = TRUCKS.map(t => t.id); save(); } // try-out mode always covers trucks added since it was switched on
   wirePlay(); showBolts(); initDB(); loadClips(); showHero();
   Eli.put($('wMe'), 'wave'); Bolt.put($('wBolt'), 'wave'); if (T3.ok) state.owned.slice(-3).forEach(id => { const th = T3.thumb(id, true); if (th) { const im = new Image(); im.src = th.url; im.alt = ''; $('wLane').appendChild(im); } });
+  { const ua = navigator.userAgent, ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), home = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; let top = false; try { top = window.top === window; } catch (e) {}
+    if ((ios && top && !home) || /[?&]a2hs=1/.test(location.search)) $('a2hs').hidden = false; $('a2hsX').addEventListener('click', () => { $('a2hs').hidden = true; }); } /* opened in Safari on an iPad or iPhone, not from the Home Screen icon: show how to add it */
   $('wStart').addEventListener('click', () => { $('welcome').hidden = true; Snd.horn(); showHero(); if (Bolt.want('first')) Bolt.show('first'); else loadPack('bolt').then(() => { const h = Bolt.HELLO[rnd(Bolt.HELLO.length)]; heroDo('wave', 2600); say(h, { ui: 1 }); }); });
   try { if (window.claude && window.claude.hot) window.claude.hot.snapshot(() => state); } catch (e) {}
 }
