@@ -1256,6 +1256,7 @@ const Snd = (() => {
   const CA = ['C', 'C', 'F', 'C', 'Am', 'F', 'G'], CH = CA.concat(['G'], CA, ['C'], ['F', 'F', 'C', 'C', 'Dm', 'Dm', 'G', 'G'], CA, ['C']);
   const CHORD = { C: ['C3', 'G3', 'E4', 'G4'], F: ['F2', 'C3', 'F4', 'A4'], G: ['G2', 'D3', 'D4', 'G4'], Am: ['A2', 'E3', 'E4', 'A4'], Dm: ['D3', 'A3', 'F4', 'A4'] };
   const STEP = 60 / 104 / 2;
+  const SCL = 'CDEFGAB', THIRD = n => { const k = SCL.indexOf(n[0]) + 7 * +n[n.length - 1] - 2; return SCL[k % 7] + Math.floor(k / 7); }; // the note a third lower in the key
   function musTick() {
     forMusic = true; const c = ctx(); forMusic = false; if (!c || c.state !== 'running') return;
     if (!mus) { mus = c.createGain(); mus.gain.value = ducked ? .1 : .5; mus.connect(out); }
@@ -1263,10 +1264,28 @@ const Snd = (() => {
     forMusic = true;
     while (musNext < c.currentTime + .35) {
       const i = musStep % TUNE.length, bar = Math.floor(i / 8), st = i % 8, at = musNext - c.currentTime, ch = CHORD[CH[bar % CH.length]], n = TUNE[i];
-      if (n !== '-') { const f = NOTE(n); osc({ f, at, dur: .42, vol: .2, bus: mus, rev: 1 }); osc({ f: f * 4, at, dur: .09, vol: .05, bus: mus }); osc({ type: 'triangle', f: f * 2, at, dur: .2, vol: .04, bus: mus }); }
-      if (st === 0 || st === 4) { osc({ type: 'triangle', f: NOTE(ch[st ? 1 : 0]), at, dur: .34, vol: .22, lp: 500, bus: mus }); osc({ f: 120, f2: 45, at, dur: .12, vol: .16, bus: mus }); }
-      if (st === 2 || st === 6) { osc({ type: 'triangle', f: NOTE(ch[2]), at, dur: .14, vol: .06, bus: mus }); osc({ type: 'triangle', f: NOTE(ch[3]), at, dur: .14, vol: .06, bus: mus }); hiss({ type: 'highpass', f: 5200, at, dur: .05, vol: .035, bus: mus }); }
-      if (st % 2) hiss({ type: 'highpass', f: 7500, at, dur: .025, vol: .018, bus: mus });
+      const sec = Math.floor(bar / 8) % 4, last = bar % 8 === 7, b = mus; // four parts: A (marimba), A again with a harmony line and plucked chords, B with brass and claps, A with everything
+      if (n !== '-') { const f = NOTE(n);
+        if (sec === 2) { osc({ type: 'sawtooth', f, at, dur: .34, vol: .075, a: .02, lp: 2300, bus: b, rev: 1 }); osc({ type: 'triangle', f: f * 1.004, at, dur: .34, vol: .09, a: .02, bus: b, rev: 1 }); }
+        else { osc({ f, at, dur: .42, vol: .2, bus: b, rev: 1 }); osc({ f: f * 4, at, dur: .09, vol: .05, bus: b }); osc({ type: 'triangle', f: f * 2, at, dur: .2, vol: .04, bus: b }); }
+        if (sec === 3) { osc({ f: f * 2, at, dur: .55, vol: .05, bus: b, rev: 1 }); osc({ f: f * 5.4, at, dur: .12, vol: .012, bus: b }); } // bells an octave up
+        if (sec === 1 || sec === 3) { const h = NOTE(THIRD(n)); osc({ type: 'triangle', f: h, at, dur: .36, vol: .085, bus: b, rev: 1 }); osc({ f: h, at, dur: .3, vol: .05, bus: b }); } // harmony a third below
+      }
+      // bass: root, a soft pick-up, the fifth, then the root an octave up
+      const bs = st === 0 ? [ch[0], .15] : st === 3 ? [ch[0], .07] : st === 4 ? [ch[1], .14] : st === 6 ? [ch[0], .1, 2] : null;
+      if (bs) { const f = NOTE(bs[0]) * (bs[2] || 1); osc({ type: 'sawtooth', f, at, dur: .26, vol: bs[1], lp: 420, bus: b }); osc({ type: 'triangle', f, at, dur: .3, vol: bs[1] * 1.3, lp: 600, bus: b }); }
+      // drums: kick, snare on the back beat, hats on every step, a fill at the end of each part
+      if (st === 0 || st === 4 || (st === 3 && bar % 2 === 1 && sec)) osc({ f: 125, f2: 44, at, dur: .14, vol: st === 3 ? .12 : .2, bus: b });
+      if (st === 2 || st === 6 || (last && st > 3)) { hiss({ type: 'bandpass', f: 1900, q: .7, at, dur: .11, vol: last && st > 3 && st !== 6 ? .05 : .085, bus: b, rev: 1 }); osc({ type: 'triangle', f: 210, f2: 140, at, dur: .08, vol: .06, bus: b }); }
+      if (last && st > 3) osc({ f: 260 - (st - 4) * 45, f2: 120 - (st - 4) * 15, at, dur: .16, vol: .09, bus: b }); // toms going down
+      hiss({ type: 'highpass', f: 8000, at, dur: st % 2 ? .025 : .035, vol: st % 2 ? .016 : .028, bus: b }); if (st === 7 && bar % 4 === 3) hiss({ type: 'highpass', f: 6500, at, dur: .2, vol: .03, bus: b });
+      if (st === 0 && bar % 8 === 0) hiss({ type: 'highpass', f: 4500, at, dur: .7, vol: .045, bus: b, rev: 1 }); // a cymbal opens each part
+      if (sec === 2 && (st === 2 || st === 6)) [0, .018, .034].forEach(d => hiss({ type: 'bandpass', f: 1250, q: 1.4, at: at + d, dur: .05, vol: .06, bus: b, rev: 1 })); // hand claps
+      if (sec === 3 && st % 2) hiss({ type: 'highpass', f: 6000, at, dur: .06, vol: .022, a: .02, bus: b }); // shaker
+      // chords: off-beat stabs all the way through, a soft held chord under B and the last A, plucked notes in the second and last A
+      if (st === 2 || st === 6) [ch[2], ch[3]].forEach(x => osc({ type: 'triangle', f: NOTE(x), at, dur: .14, vol: .06, bus: b })), osc({ type: 'square', f: NOTE(ch[1]) * 2, at, dur: .1, vol: .018, lp: 1600, bus: b });
+      if (st === 0 && sec >= 2) [ch[1], ch[2], ch[3]].forEach(x => osc({ f: NOTE(x) * (x === ch[1] ? 2 : 1), at, dur: STEP * 8, vol: .032, a: .18, bus: b, rev: 1 }));
+      if ((sec === 1 || sec === 3) && st % 2) { const pk = [ch[2], ch[3], ch[2], ch[1]][(st - 1) / 2], f = NOTE(pk) * (st === 5 ? 2 : pk === ch[1] ? 2 : 1); osc({ type: 'square', f, at, dur: .11, vol: .028, lp: 2000, bus: b }); osc({ type: 'triangle', f, at, dur: .14, vol: .03, bus: b }); }
       musStep++; musNext += STEP * (st % 2 ? .92 : 1.08); // a little swing
     }
     forMusic = false;
@@ -2409,7 +2428,7 @@ function tryAll(on) { // try-out mode: open every truck without losing the real 
 }
 function openSettings() {
   $('setS').value = state.lv.s; $('setM').value = state.mic ? 1 : 0; $('setR').value = state.slow ? 1 : 0; $('setX').value = state.sfx ? 1 : 0; $('setMu').value = state.music ? 1 : 0; $('setB').value = String(state.rest == null ? 20 : state.rest); $('setAll').value = state.real ? 1 : 0; $('setMath').value = state.mlv == null ? '' : String(state.mlv); $('setOpen').value = String(state.open || 0); timeSettings(); $('eyeOn').value = Eye.E().on && Eye.running() ? '1' : '0'; Eye.info();
-  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.29.1'].join('\n');
+  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.30.0'].join('\n');
   $('setReset').textContent = 'Reset progress'; $('setOv').hidden = false;
 }
 function applySettings() { state.lv.s = +$('setS').value; state.mic = $('setM').value === '1'; state.slow = $('setR').value === '1'; state.sfx = $('setX').value === '1'; state.music = $('setMu').value === '1'; state.rest = +$('setB').value; save(); Snd.music(false); Snd.music(screen === 'home'); }
@@ -2499,9 +2518,13 @@ function start(hot) {
 }
 // Offline: a service worker keeps every file on the device, so after the first full load no internet is needed.
 if ('serviceWorker' in navigator) {
-  window.OFF = 'Offline: getting ready.';
-  navigator.serviceWorker.addEventListener('message', e => { const d = e.data; if (d && d.of) window.OFF = d.off >= d.of ? 'Offline: ready. Everything is saved on this device.' : 'Offline: saving files, ' + d.off + ' of ' + d.of + '. Keep the app open.'; });
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (r.active) r.active.postMessage('fill'); }).catch(() => { window.OFF = 'Offline: could not be set up here.'; });
+  const SWC = navigator.serviceWorker, had = !!SWC.controller; window.OFF = 'Offline: getting ready.';
+  const show = t => { window.OFF = t; const el = document.getElementById('setStats'); if (el && el.textContent) el.textContent = el.textContent.split('\n').map(l => l.indexOf('Offline:') === 0 ? t : l).join('\n'); }; // the grown-up panel updates while it is open
+  SWC.addEventListener('message', e => { const d = e.data; if (d && d.of) show(d.off >= d.of ? 'Offline: ready. Everything is saved on this device.' : 'Offline: saving files, ' + d.off + ' of ' + d.of + '. Keep the app open.'); });
+  const ask = () => SWC.getRegistration().then(r => { if (r && r.active && !r.installing && !r.waiting) r.active.postMessage('fill'); }).catch(() => {});
+  SWC.register('sw.js').then(r => { try { r.update().catch(() => {}); } catch (e) {} return SWC.ready; }).then(ask).catch(() => { show('Offline: could not be set up here.'); });
+  SWC.addEventListener('controllerchange', () => { const w = document.getElementById('welcome'); if (had && w && !w.hidden) location.reload(); else ask(); }); // a new version took over: start it fresh if he has not begun playing
+  setInterval(() => { if (window.OFF.indexOf('Offline: ready') < 0) ask(); }, 6000);
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 }
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start); else start((window.claude && window.claude.hot && window.claude.hot.data) || {});
