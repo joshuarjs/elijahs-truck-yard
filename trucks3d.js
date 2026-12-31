@@ -1994,16 +1994,16 @@
   }
   function drawPlay(time, aspect) {
     const dt = Math.min(.05, Math.max(0, time - pl.last)); pl.last = time; const u = pl.us[pl.cur], t = u.t;
-    const top = t.tracked ? 3.6 : 7.5, want = pl.jy * (pl.jy < 0 ? top * .5 : top); u.v += (want - u.v) * Math.min(1, dt * 2.6);
-    const c = { fp: u.fp, h: u.h, x: 0, z: 0 }; if (t.tracked) c.h -= pl.jx * 1.1 * dt * (u.v < -.3 ? -1 : 1); else c.h -= pl.jx * u.v * .32 * dt;
-    let dx = Math.cos(c.h), dz = -Math.sin(c.h); c.x = u.x + dx * u.v * dt; c.z = u.z + dz * u.v * dt;
+    const top = t.tracked ? 3.6 : 7.5, grip = u.wb && !u.fr ? Math.sqrt(6 * Math.abs(u.wb) / Math.max(.05, Math.abs(Math.tan(u.steer)))) : 99, cap = Math.min(top, Math.max(2.4, grip)), want = pl.jy * (pl.jy < 0 ? top * .5 : cap); /* it eases off in a tight turn */ u.v += (want - u.v) * Math.min(1, dt * 2.6);
+    u.steer += (-pl.jx * (u.lock || 0) - u.steer) * Math.min(1, dt * 6);
+    const c = { fp: u.fp, h: u.h, x: 0, z: 0 }, mv = rollTires(u, c, dt); let dx = Math.cos(c.h), dz = -Math.sin(c.h);
     const far = Math.hypot(c.x, c.z); if (far > 60) { c.x *= 60 / far; c.z *= 60 / far; u.v *= .5; }
-    if (canMove(u, c)) { const dh = c.h - u.h; if (u.tl) { u.phi = Math.max(-1.05, Math.min(1.05, u.phi - dh - u.v * dt / u.tlen * Math.sin(u.phi))); u.tl.rotation.y = u.phi; } u.trk.forEach(k => { k.d -= u.v * dt + (k.z > 0 ? 1 : -1) * dh * Math.abs(k.z); k.n.userData.roll(k.d); }); u.dist += u.v * dt; u.x = c.x; u.z = c.z; u.h = c.h; } else { if (Math.abs(u.v) > 1.5) pl.hits++; u.v *= -.3; dx = Math.cos(u.h); dz = -Math.sin(u.h); }
+    if (canMove(u, c)) { if (u.tl) { const hy = mv.w * (u.tl.position.x - u.xfix), sn = Math.sin(u.phi), cs = Math.cos(u.phi); mv.vt = mv.v * cs + hy * sn; mv.wt = (hy * cs - mv.v * sn) / u.tlen; u.phi = Math.max(-1.05, Math.min(1.05, u.phi + (mv.wt - mv.w) * dt)); u.tl.rotation.y = u.phi; } /* the trailer's own wheels roll too: it is pulled by the hitch and cuts the corner */ u.gam = mv.gam; turnTires(u, mv, dt); u.dist += u.v * dt; u.x = c.x; u.z = c.z; u.h = c.h; } else { if (Math.abs(u.v) > 1.5) pl.hits++; u.v *= -.3; dx = Math.cos(u.h); dz = -Math.sin(u.h); }
     ride(u);
     if (u.t.id === 'conetruck' && PGRP && u.t.parts[0].v > .5) { u.cd = (u.cd || 0) + Math.abs(u.v) * dt; if (u.cd > 4.5 && (u.cn || 0) < 70) { u.cd = 0; u.cn = (u.cn || 0) + 1; const sn = Math.sin(u.h), cs = Math.cos(u.h); PROP.cone(PGRP, { x: u.x - cs * 2.4 + sn * 2.5, z: u.z + sn * 2.4 + cs * 2.5 }); pl.dings++; } } // the cone truck sets a cone down every few metres while its arm is out
     if (RAIL && u.t.id === 'hirail') { const on = Math.abs(u.z - RAIL.z) < 1.9 && Math.abs(Math.sin(u.h)) < .5 && Math.abs(u.x) < RAIL.len / 2 && Math.abs(pl.jx) < .85; u.rail = on; if (on) { const k = Math.min(1, dt * 4); let d = (Math.cos(u.h) > 0 ? 0 : Math.PI) - u.h; d = Math.atan2(Math.sin(d), Math.cos(d)); u.z += (RAIL.z - u.z) * k; u.h += d * k; } } // rail wheels hold it on the track until he steers hard away
-    pl.us.forEach(o => { const g = o.t.g; o.steer += ((o === u ? -pl.jx * .5 : 0) - o.steer) * Math.min(1, dt * 7); if (o.fr) o.fr.rotation.y = o.steer * .85; o.sw.forEach(w => { w.rotation.y = o.steer * o.sdir; }); if (o !== u) { o.v = 0; if (o.on === u) { const cs = Math.cos(u.h), sn = Math.sin(u.h); o.x = u.x + o.lx * cs + o.lz * sn; o.z = u.z - o.lx * sn + o.lz * cs; o.h = u.h + o.lh; } }
-      g.position.set(o.x, o.y, o.z); g.rotation.set(0, o.h, o.pitch); allWheels(g).forEach(w => w.rotation.z = -o.dist / .55); });
+    pl.us.forEach(o => { const g = o.t.g; if (o.fr) o.fr.rotation.y = o.gam; if (o !== u) { o.v = 0; if (o.on === u) { const cs = Math.cos(u.h), sn = Math.sin(u.h); o.x = u.x + o.lx * cs + o.lz * sn; o.z = u.z - o.lx * sn + o.lz * cs; o.h = u.h + o.lh; } }
+      g.position.set(o.x, o.y, o.z); g.rotation.set(0, o.h, o.pitch); });
     const inv = INV[(t.bid || t.id || '').split('@')[0]]; t.parts.forEach((p, i) => { const d = (pl.held[i] || 0) * (inv && inv.includes(p.label) ? -1 : 1); if (d && SNAP.includes(p.label)) p.v = d > 0 ? 1 : 0; else if (d) { p.v += d * dt * (p.wrap ? .22 : .5); p.v = p.wrap ? (p.v + 1) % 1 : Math.min(1, Math.max(0, p.v)); } p.set(p.v); }); if (t.tick) t.tick(dt, u.dist); pl.ups.forEach(f => f(time, pl)); worldStep(dt, time, u); physStep(dt);
     pl.cones.forEach(k => { if (k.down > 0) { k.down -= dt; if (k.down <= 0) k.rotation.set(0, 0, 0); } else if (Math.hypot(k.position.x - u.x - dx * 1.5, k.position.z - u.z - dz * 1.5) < 2.3 && Math.abs(u.v) > .5) { k.rotation.z = 1.45; k.rotation.y = Math.random() * 6; k.down = 7; pl.hits++; pl.cn++; } });
     const rad = Math.max(3, Math.sqrt(t.size.x * t.size.x + t.size.y * t.size.y + t.size.z * t.size.z) / 2), back = rad * 3.1 / Math.min(1, Math.max(.55, aspect / 1.3)), up = rad * 1.3 + 1.6;
@@ -2019,8 +2019,32 @@
   const INV = { sweeper: ['Brush'], crane: ['Hook'], mobilecrane: ['Hook'], megacrane: ['Hook'], pump: ['Arm 2', 'Arm 3'], carrier: ['Ramp'], trencher: ['Boom'], driller: ['Drill'], pipelayer: ['Boom', 'Hook'], pickup: ['Gate', 'Ramp'], tug: ['Bar'], lowboy: ['Ramps'], rollback: ['Bed'], feller: ['Tilt'], hammer: ['Hammer'], excavator: ['Bucket', 'Hammer', 'Claw'] }; // on these parts a bigger value means lower, so the buttons are swapped: the up arrow always lifts, the down arrow always lowers
   const TRAILER = { semi: { px: -.95, cut: -2.3, len: 7.4 }, baggage: { px: -1.35, cut: -1.6, len: 3.3 }, megahauler: { px: -3.35, cut: -4.2, len: 7.2 }, bendybus: { px: -2.75, cut: -4.2, len: 3.85 }, towtruck: { px: -4.15, cut: -4.4, len: 1.7 }, wrecker: { px: -7.05, cut: -7.6, len: 4.7 }, lowboy: { px: -.95, cut: -2.3, len: 10.9 }, beach: { px: -1.9, cut: -2.3, len: 3.1 } }; // hitch point, where the trailer starts, hitch-to-axle length
   const ARTIC = { loader: 0, artic: .85, skidder: 0, forwarder: .8, compactor: 0, scraper: 1.7, roller: 0 }, REARSTEER = { forklift: 1, combine: 1 };
+  function rigTires(u) { // the contact point of every tire, measured on the model: which part of the machine it is on, how far along and across, and its radius
+    const t = u.t, g = t.g, under = (o, a) => { for (let n = o; n; n = n.parent) if (n === a) return true; return false; }, mean = a => a.reduce((q, w) => q + w.x, 0) / a.length;
+    g.updateMatrixWorld(true); u.tires = allWheels(g).map(n => { n.getWorldPosition(_a); return { n, x: _a.x - g.position.x, z: _a.z - g.position.z, r: Math.max(.12, _a.y - g.position.y), d: 0, part: u.tl && under(n, u.tl) ? 'tl' : u.fr && under(n, u.fr) ? 'fr' : 'g', st: u.sw.includes(n) }; });
+    const own = u.tires.filter(w => w.part !== 'tl' && w.r > .24), tw = u.tires.filter(w => w.part === 'tl' && w.r > .2); if (u.sw.length && u.sdir > 0) { const mx = Math.max(...own.map(w => w.x)), mn = Math.min(...own.map(w => w.x)); own.forEach(w => { if (!w.st && w.x > (mx + mn) / 2 + .3) { w.st = true; u.sw.push(w.n); } }); } /* a long crane steers with every axle in its front half */
+    if (tw.length && u.t.bid !== 'baggage') u.tlen = Math.max(1.2, u.tl.position.x - mean(tw)); // the trailer turns about the middle of its own axles
+    const fix = own.filter(w => !w.st && w.part === 'g'), st = own.filter(w => w.st); u.kap = 0; u.gam = 0;
+    if (u.fr) { const px = u.fr.position.x, f = own.filter(w => w.part === 'fr'), b = fix; u.lf = Math.max(.8, f.length ? mean(f) - px : 1.6); u.lr = Math.max(.8, b.length ? px - mean(b) : 1.6); u.xfix = px - u.lr; u.wb = u.lf + u.lr; return; }
+    if (t.tracked) { const k = u.trk.filter(q => q.n.parent); u.xfix = k.length ? k.reduce((q, w) => q + w.x, 0) / k.length : own.length ? mean(own) : 0; u.wb = 0; return; }
+    u.xfix = fix.length ? mean(fix) : st.length ? Math.min(...own.map(w => w.x)) : 0; const xs = st.length ? mean(st) : u.xfix + 3; u.wb = xs - u.xfix; if (Math.abs(u.wb) < 1.2) u.wb = 1.2 * (Math.sign(u.wb) || 1); // signed: a forklift steers with its back wheels
+    u.lock = Math.atan(Math.abs(u.wb) / Math.max(4.2, Math.abs(u.wb) * 1.12, u.tl ? u.tlen * .85 : 0)); // full lock: a tight but believable circle for its wheelbase
+  }
+  function rollTires(u, c, dt) { // move the machine so its tires roll and never slide sideways. Fills in c (the next place) and returns how far each part went
+    const v = u.v, f = h => [Math.cos(h), -Math.sin(h)], out = { v, w: 0, vf: v, wf: 0, gam: u.gam }; let w = 0, vb = v;
+    if (u.fr) { // bends in the middle: both axles roll along their own half
+      const want = -pl.jx * .62, g1 = u.gam + Math.max(-1.1 * dt, Math.min(1.1 * dt, want - u.gam)), gd = dt > 0 ? (g1 - u.gam) / dt : 0, g = (u.gam + g1) / 2, wf = (v * Math.sin(g) + u.lr * gd) / (u.lf * Math.cos(g) + u.lr); w = wf - gd; vb = v * Math.cos(g) + u.lf * wf * Math.sin(g); out.gam = g1; out.vf = v; out.wf = wf; }
+    else if (u.t.tracked) w = -pl.jx * 1.1 * (v < -.3 ? -1 : 1); // one track runs faster than the other
+    else { u.kap = Math.tan(u.steer) / Math.abs(u.wb); w = v * u.kap; }
+    const m = f(u.h + w * dt / 2), a = f(u.h); c.h = u.h + w * dt; const b = f(c.h); c.x = u.x + a[0] * u.xfix + m[0] * vb * dt - b[0] * u.xfix; c.z = u.z + a[1] * u.xfix + m[1] * vb * dt - b[1] * u.xfix; out.v = vb; out.w = w; return out; // the fixed axle's middle rolls straight ahead; everything else follows from that
+  }
+  function turnTires(u, m, dt) { // roll every tire by the ground that passes under it, and point the steered ones along their own circle (the inside wheel turns more)
+    u.tires.forEach(q => { let vx, vz; if (q.part === 'tl') { vx = (m.vt || 0) + (m.wt || 0) * q.z; vz = 0; } else if (q.part === 'fr') { vx = m.vf + m.wf * (q.z); vz = 0; } else { vx = m.v + m.w * q.z; vz = m.w * (q.x - u.xfix); }
+      const sp = q.st ? Math.hypot(vx, vz) * (m.v < 0 ? -1 : 1) : vx; q.d += sp * dt / q.r; q.n.rotation.z = -q.d; if (q.st) q.n.rotation.y = Math.atan(u.kap * (q.x - u.xfix) / Math.max(.25, 1 + u.kap * q.z)); });
+    u.trk.forEach(k => { k.d -= (m.v + m.w * k.z) * dt; k.n.userData.roll(k.d); });
+  }
   function rigSteer(u) { // find the wheels that turn, or split a bending machine into a front and a back half
-    const t = u.t, g = t.g, ws = g.userData.wheels || []; u.sw = []; u.fr = null; u.sdir = 1; u.steer = 0; u.trk = []; g.updateMatrixWorld(true); g.traverse(n => { if (n.userData.roll) u.trk.push({ n, z: n.getWorldPosition(_a).z - g.position.z, d: 0 }); });
+    const t = u.t, g = t.g, ws = g.userData.wheels || []; u.sw = []; u.fr = null; u.sdir = 1; u.steer = 0; u.trk = []; g.updateMatrixWorld(true); g.traverse(n => { if (n.userData.roll) { n.getWorldPosition(_a); u.trk.push({ n, x: _a.x - g.position.x, z: _a.z - g.position.z, d: 0 }); } });
     u.tl = null; u.phi = 0; const T = t.id && TRAILER[t.bid]; if (T) { if (!g.userData.tl) { const tl = new THREE.Group(); tl.position.set(T.px, 0, 0); g.add(tl); g.updateMatrixWorld(true); const bb = new THREE.Box3(); g.children.slice().forEach(c => { if (c === tl) return; bb.setFromObject(c); if (!bb.isEmpty() && (bb.min.x + bb.max.x) / 2 - g.position.x < T.cut) tl.attach(c); }); g.userData.tl = tl; } u.tl = g.userData.tl; u.tlen = T.len; }
     if (!t.id || (t.tracked && !(t.id in ARTIC))) return;
     g.updateMatrixWorld(true); const lx = o => o.getWorldPosition(_a).x - g.position.x;
@@ -2359,7 +2383,7 @@
     RAIL = land === 'site' || land === 'quarry' || land === 'city' ? { z: 56, len: 150 } : null; if (RAIL) PROP.rail(pg, RAIL);
     landDecor(pg, land); edgeWall(pg, land); const wu = PROP.water(pg, { x: -34, z: -10, r: 4, ducks: 3 });
     pl = { us, cur: 0, jx: 0, jy: 0, held: {}, cones, hits: 0, last: performance.now() / 1000, ups: [wu], extras, look: new THREE.Vector3(1.5, 1.5, 0), cy: 0, cp: 0, cz: 1, drag: false, cn: 0 }; cones.forEach(c => c.down = 0);
-    us.forEach(u => { if (u.t.physLoad) u.t.physLoad(true); u.t.g.position.set(u.x, 0, u.z); u.t.g.rotation.set(0, 0, 0); u.t.parts.forEach(p => p.set(p.v)); rigSteer(u); });
+    us.forEach(u => { if (u.t.physLoad) u.t.physLoad(true); u.t.g.position.set(u.x, 0, u.z); u.t.g.rotation.set(0, 0, 0); u.t.parts.forEach(p => p.set(p.v)); rigSteer(u); rigTires(u); });
     worldInit(pg, land, wx, bid); if (bid) buildInit(pg, bid);
     // rocks: beds start empty when another truck here can load them, so there is a job to do
     const beds = [], scoops = us.filter(u => u.t.phys && u.t.phys.cont && !u.t.physLoad).length;
