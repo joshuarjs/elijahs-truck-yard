@@ -1240,7 +1240,7 @@ function allSpeech() { // every text the game can say, grouped into packs; the b
   TRIPLES.flat().forEach(w => { c(w); c('Find the word: ' + w + '.'); c('Listen again: ' + w + '.'); });
   BDP.forEach(l => { c(traceSpeak(l)); }); Object.keys(TIPS).forEach(l => c(TIPS[l].slice(3))); c('Find the same letter.');
   SENT.flat().forEach(it => { const full = it.t.replace('_', it.o ? it.o[0] : ''); c(full); words('core', full); if (it.o) { c(it.t.replace('_', 'blank')); it.o.forEach(c); } });
-  c('Great work, ' + NAME + '!'); c('Finish a story to win its truck.'); c("Read a truck's story to win it."); c('You need more bolts.'); c('Read its story to win this truck, or save up more bolts.'); c('Pick up to three trucks.'); c('Hi, ' + NAME + '!'); c('Time for a stretch, ' + NAME + '!'); Object.values(TIPS2).forEach(c);
+  c('Great work, ' + NAME + '!'); c('Finish a story to win its truck.'); c("Read a truck's story to win it."); c('You need more bolts.'); c('Read its story to win this truck, or save up more bolts.'); c('Pick up to three trucks.'); c('Hi, ' + NAME + '!'); c('Time for a stretch, ' + NAME + '!'); Object.values(TIPS2).forEach(c); c(LOOK_SAY);
   ['Tap the microphone and read it out loud.', 'Good try! Tap and read it again.', 'Good try! Now tap the answer.', 'I could not hear you. Tap and try again.'].forEach(c);
   const g = t => add('games', t), j = t => add('jobs', t);
   RH.forEach(r => { r.forEach(g); g('Which word rhymes with ' + r[0] + '?'); }); CV.flat().forEach(g); TRUCKS.forEach(t => g(t.name));
@@ -1574,9 +1574,23 @@ async function playLine() {
   });
   await Promise.race([readLine(), wait(14000)]); await wait(250);
   if (my !== St.run || screen !== 'story') return;
-  const slots = $('slots'); tg.parts.forEach((p, i) => slots.appendChild(el('div', 'slot' + (tg.chunk ? ' chunk' : '') + (i ? '' : ' next'))));
-  const tray = $('tray'); tilesFor(tg).forEach(l => { const t = el('button', 'tile' + (tg.chunk ? ' chunk' : ''), l); t.type = 'button'; t.dataset.l = l; t.setAttribute('aria-label', l); bindTile(t); tray.appendChild(t); });
+  St.again = false; setWord(tg);
   $('stAsk').textContent = tg.chunk ? 'Build the word.' : 'Spell the word.'; St.busy = false; $('stClue').disabled = false; say(tg.word);
+}
+function setWord(tg) { // empty slots and a fresh mix of tiles
+  St.pos = St.miss = St.slotMiss = St.help = 0; const slots = $('slots'); slots.textContent = ''; $('tray').textContent = '';
+  tg.parts.forEach((p, i) => slots.appendChild(el('div', 'slot' + (tg.chunk ? ' chunk' : '') + (i ? '' : ' next'))));
+  const tray = $('tray'); tilesFor(tg).forEach(l => { const t = el('button', 'tile' + (tg.chunk ? ' chunk' : ''), l); t.type = 'button'; t.dataset.l = l; t.setAttribute('aria-label', l); bindTile(t); tray.appendChild(t); });
+}
+// A sentence only counts when he spelled its word himself. Lit-up tiles and lots of guesses are help: a little is fine, but after more than that
+// he looks at the whole word, it hides, and he spells it again. That second time a clue (or two wrong tiles) shows the word again and starts it over.
+const LOOK_SAY = 'Look at the word. Then spell it by yourself.';
+const tooMuchHelp = () => { const n = St.tg.parts.length; return St.again ? St.miss > (n > 2 ? 1 : 0) : St.help > (n > 2 ? 1 : 0) || St.miss > (n > 2 ? Math.max(3, n) : 1); };
+async function lookAgain() {
+  const my = St.run, tg = St.tg, here = () => my === St.run && screen === 'story'; St.busy = true; St.again = true; $('stClue').disabled = true; $('stAsk').textContent = LOOK_SAY;
+  [...$('tray').children].forEach(t => { t.classList.remove('hint'); t.classList.add('gone'); }); [...$('slots').children].forEach((x, i) => { x.textContent = tg.parts[i]; x.classList.remove('next'); x.classList.add('full'); }); $('stBlank').textContent = tg.word;
+  await Promise.race([say(LOOK_SAY), wait(5000)]); if (!here()) return; await Promise.race([say(tg.word), wait(2500)]); await wait(900); if (!here()) return;
+  $('stBlank').textContent = '\u00a0'; setWord(tg); $('stAsk').textContent = 'Now you spell it.'; St.busy = false; $('stClue').disabled = false;
 }
 function readLine() { return say(lineText(St.line), { onStart: ms => litWords([...$('stLine').querySelectorAll('.w,.blank')], ms) }); }
 function bindTile(t) {
@@ -1596,22 +1610,24 @@ function tryPlace(t) {
   } else {
     St.miss++; St.slotMiss++; sfx.bonk(); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake');
     if (BDP.includes(want) && BDP.includes(got)) { state.conf[want] = Math.min(9, state.conf[want] + 1); save(); }
-    if (St.slotMiss >= 2) { const h = [...$('tray').children].find(x => x.dataset.l === want && !x.classList.contains('gone')); if (h) h.classList.add('hint'); }
+    if (St.slotMiss >= 2) { if (St.again) lookAgain(); else lightNext(); }
   }
 }
-// Clues, so he never gets stuck: the first tap gives the spelling rule and lights up the next tile; every tap after that puts the next tile in for him.
+function lightNext() { const want = St.tg.parts[St.pos], h = [...$('tray').children].find(x => x.dataset.l === want && !x.classList.contains('gone')); if (h && !h.classList.contains('hint')) { h.classList.add('hint'); St.help++; } }
+// Clues, so he never gets stuck: the first tap gives the spelling rule, and every tap after that lights up the next tile. A clue never puts a tile in for him.
 const TIPS2 = { chunk: 'Two small words make one big word.', magic: 'Magic e! The e at the end makes the vowel say its name.', team: 'Two vowels go walking. The first one does the talking.', plain: 'Say it slowly. Listen for each sound.' };
 const tipFor = tg => tg.chunk ? 'chunk' : /[aeiou][^aeiou]es?$/.test(tg.word) ? 'magic' : /ai|ay|ea|ee|oa|oe|ie|ue/.test(tg.word) ? 'team' : 'plain';
 function giveClue() {
   Eli.react('think', 1800); U().clue++;
-  if (St.busy || !St.tg) return; const want = St.tg.parts[St.pos], tile = [...$('tray').children].find(x => x.dataset.l === want && !x.classList.contains('gone')); if (!tile) return;
-  St.clues++; St.miss++;
-  if (St.clues === 1) { const tip = TIPS2[tipFor(St.tg)]; $('stAsk').textContent = tip; tile.classList.add('hint'); say(tip, { ui: 1 }); } else tryPlace(tile);
+  if (St.busy || !St.tg) return; St.clues++;
+  if (St.again) { lookAgain(); return; }
+  if (St.clues === 1) { const tip = TIPS2[tipFor(St.tg)]; $('stAsk').textContent = tip; say(tip, { ui: 1 }); } else { lightNext(); say(St.tg.word); }
 }
 async function lineDone() {
+  if (tooMuchHelp()) { St.busy = true; $('stClue').disabled = true; const run = St.run; await wait(350); if (run !== St.run) return; if (screen === 'story') lookAgain(); return; }
   St.busy = true; $('stClue').disabled = true; const my = St.run, tg = St.tg, st = St.story;
   if (!tg.chunk) BDP.forEach(l => { if (tg.word.includes(l) && !St.miss && state.conf[l] > 0) state.conf[l]--; });
-  $('stBlank').textContent = tg.word; state.done.w[0]++; addBolts(St.miss ? 2 : 3, $('slots')); sfx.ding(); sfx.work(); if (T3.ok) T3.kick();
+  $('stBlank').textContent = tg.word; state.done.w[0]++; addBolts(St.again ? 1 : St.miss || St.clues ? 2 : 3, $('slots')); sfx.ding(); sfx.work(); if (T3.ok) T3.kick();
   await Promise.race([say(tg.word), wait(2500)]); await wait(250); if (my !== St.run) return;
   $('stAsk').textContent = 'Listen.'; $('tray').textContent = '';
   await Promise.race([readLine(), wait(14000)]); await wait(600);
@@ -2490,7 +2506,7 @@ function tryAll(on) { // try-out mode: open every truck without losing the real 
 }
 function openSettings() {
   $('setS').value = state.lv.s; $('setM').value = state.mic ? 1 : 0; $('setR').value = state.slow ? 1 : 0; $('setX').value = state.sfx ? 1 : 0; $('setMu').value = state.music ? 1 : 0; $('setB').value = String(state.rest == null ? 20 : state.rest); $('setAll').value = state.real ? 1 : 0; $('setMath').value = state.mlv == null ? '' : String(state.mlv); $('setOpen').value = String(state.open || 0); timeSettings(); $('eyeOn').value = Eye.E().on && Eye.running() ? '1' : '0'; Eye.info();
-  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.42.0'].join('\n');
+  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.42.1'].join('\n');
   $('setReset').textContent = 'Reset progress'; $('setOv').hidden = false;
 }
 function applySettings() { state.lv.s = +$('setS').value; state.mic = $('setM').value === '1'; state.slow = $('setR').value === '1'; state.sfx = $('setX').value === '1'; state.music = $('setMu').value === '1'; state.rest = +$('setB').value; save(); Snd.music(false); Snd.music(screen === 'home'); }
