@@ -1407,7 +1407,7 @@
   T3.mods = Object.keys(MODS); T3.accs = Object.keys(ACC);
   T3.fit = function (map) { // the page says what each truck is wearing; anything that changed is rebuilt the next time it is shown
     const old = FIT; FIT = JSON.parse(JSON.stringify(map || {})); new Set(Object.keys(old).concat(Object.keys(FIT))).forEach(id => { if (JSON.stringify(old[id] || {}) === JSON.stringify(FIT[id] || {})) return;
-      Object.keys(thumbs).forEach(k => { if (k === id || k.indexOf(id + ':') === 0) delete thumbs[k]; }); const o = cache[id]; if (!o) return; if (o === cur) setTruck(null); if (o.g.parent) o.g.parent.remove(o.g); delete cache[id]; const k = recent.indexOf(id); if (k >= 0) recent.splice(k, 1); });
+      Object.keys(storyPics).forEach(k => { delete storyPics[k]; }); Object.keys(thumbs).forEach(k => { if (k === id || k.indexOf(id + ':') === 0) delete thumbs[k]; }); const o = cache[id]; if (!o) return; if (o === cur) setTruck(null); if (o.g.parent) o.g.parent.remove(o.g); delete cache[id]; const k = recent.indexOf(id); if (k >= 0) recent.splice(k, 1); });
   };
   T3.road = function (id) { try { return !!get(id).road; } catch (e) { return false; } };
   function get(id) { // build on first use; with 50 machines, only the last few stay in memory
@@ -2376,6 +2376,20 @@
   T3.story = function (el, sid, li, meta) {
     if (!T3.ok) return false; const list = SCENES[sid]; let spec = list && list[Math.min(li, list.length - 1)]; if (!spec && meta && BUILD[meta.truck]) spec = genSpec(meta); if (!spec) return false;
     return showSpec(el, spec, sid, li, meta);
+  };
+  // A still of one sentence's own set, for the story list. Only made while nothing else is on show, so a running scene is never restarted.
+  const storyPics = {}, picBox = document.createElement('div');
+  T3.storyPic = function (sid, li, meta) {
+    if (SCENES[sid]) li = Math.max(0, SCENES[sid].findIndex(q => q.main)); meta = Object.assign({}, meta, { code: (meta.code || '').split(' ').filter(k => k !== 'wide').join(' ') }); // a sentence with the truck in it, and close enough to see it in a small picture
+    const key = sid + ':' + li; if (storyPics[key]) return storyPics[key]; if (!T3.ok || pl || host) return null;
+    const W = 480, H = 300, size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(); let out = null;
+    try {
+      if (T3.story(picBox, sid, li, meta)) {
+        renderer.setPixelRatio(1); renderer.setSize(W, H, false); const mv = sc.spec.move, at = mv === 'leave' ? .4 : 3.3; /* far enough in for a truck that drives into the picture to have stopped */
+        if (sc.phys) for (let i = 0; i < 50; i++) physStep(.033); if (sc.cam.zoom == null) sc.fit = [sc.fit[0], sc.fit[1], sc.fit[2], sc.fit[3] * .95]; drawScene(sc.t0 + at - .03, 0, W / H); drawScene(sc.t0 + at, 0, W / H); out = { url: renderer.domElement.toDataURL('image/jpeg', .86) };
+      }
+    } catch (e) { out = null; }
+    T3.hide(); setTruck(null); clearStage(); setSky('day'); ground.visible = props.visible = true; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); if (out) storyPics[key] = out; return out;
   };
   // The home screen: his newest trucks at work on the site. One works in front, the others drive by.
   T3.home = function (el, ids) {
