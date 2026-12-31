@@ -165,6 +165,7 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
 @keyframes idle{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px) translateY(-2px)}}
 .job .abc i{display:inline-block;font-style:normal;animation:abc 2.4s ease-in-out infinite}.job .abc i:nth-child(2){animation-delay:.25s}.job .abc i:nth-child(3){animation-delay:.5s}
 @keyframes abc{0%,60%,100%{transform:none}30%{transform:translateY(-10px) rotate(-6deg)}}
+.job .pic.abcroad{background:repeating-linear-gradient(90deg,#F6B416 0 22px,transparent 22px 44px) 0 90%/100% 5px no-repeat,linear-gradient(transparent 0 76%,#fff 76% 78%,#4a4d52 78%),radial-gradient(38% 46% at 22% 78%,#7fb069 98%,transparent),radial-gradient(46% 38% at 78% 78%,#6a9a58 98%,transparent),linear-gradient(#8fc7ea,#dff1fa 78%)}
 @media (prefers-reduced-motion:reduce){.job,.job .pic img,.job .abc i,.clouds i,.heroMe,.hero3d .hi{animation:none}}
 .job{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:var(--paper);border:3px solid var(--asphalt);border-radius:18px;
   box-shadow:0 6px 0 var(--asphalt);overflow:hidden;transition:transform .08s,box-shadow .08s}
@@ -173,7 +174,7 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
   background:linear-gradient(var(--sky) 0 78%,var(--dirt) 78%)}
 .job .pic svg{height:100%;width:auto;max-width:100%}
 .pic.photo{padding:0!important;background:#7a5636!important}
-.pic.photo.lot,.pic.photo.lot img{background:#55585d!important}.pic.photo img{display:block;width:100%;height:100%;object-fit:cover;background:#8a6540}
+.jobs .job .pic[data-view] img{flex:none;width:108%!important;height:108%!important;max-width:none;margin:0 -4%;align-self:center}.pic.photo.lot,.pic.photo.lot img{background:#55585d!important}.pic.photo img{display:block;width:100%;height:100%;object-fit:cover;background:#8a6540}
 .job .pic .abc{font:700 clamp(34px,4.8vw,64px)/1 var(--read);align-self:center;letter-spacing:.02em;white-space:nowrap;color:var(--asphalt)}
 .job .txt{padding:10px 14px 14px;border-top:3px solid var(--asphalt)}
 .job .txt b{display:block;font:400 clamp(15px,2.3vw,21px)/1.15 var(--display)}
@@ -237,16 +238,16 @@ button:focus-visible{outline:4px solid var(--cone);outline-offset:3px}
   </div>
   <div class="groups">
     <section class="grp g-read" aria-labelledby="gh1"><h3 id="gh1"><svg viewBox="0 0 24 24"><path d="M3 5c3-1.500 6-1.500 9 0v15c-3-1.500-6-1.500-9 0zM12 5c3-1.500 6-1.500 9 0v15c-3-1.500-6-1.500-9 0z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/></svg>Reading</h3><div class="jobs">
-      <button class="job" data-go="stories"><div class="pic" data-truck="excavator"></div><span class="unlock" id="unlTag" hidden>Unlock trucks<i></i><i></i><i></i></span><div class="txt"><b>Truck stories</b><span>Win new trucks</span></div></button>
-      <button class="job" data-go="yard"><div class="pic"><span class="abc"><i>b</i> <i>d</i> <i>p</i></span></div><div class="txt"><b>Sorting yard</b><span>b, d and p</span></div></button>
-      <button class="job" data-go="road"><div class="pic" data-truck="roller"></div><div class="txt"><b>Road crew</b><span>Read sentences</span></div></button>
-      <button class="job" data-go="rhyme"><div class="pic" data-truck="semi"></div><div class="txt"><b>Hitch up</b><span>Rhyming words</span></div></button>
-      <button class="job" data-go="convoy"><div class="pic" data-truck="carrier"></div><div class="txt"><b>Convoy</b><span>Build a sentence</span></div></button>
-      <button class="job" data-go="match"><div class="pic" data-truck="bus"></div><div class="txt"><b>Parking lot</b><span>Match the trucks</span></div></button>
+      <button class="job" data-go="stories"><div class="pic" data-truck="excavator" data-view="quarry"></div><span class="unlock" id="unlTag" hidden>Unlock trucks<i></i><i></i><i></i></span><div class="txt"><b>Truck stories</b><span>Win new trucks</span></div></button>
+      <button class="job" data-go="yard"><div class="pic abcroad"><span class="abc"><i>b</i> <i>d</i> <i>p</i></span></div><div class="txt"><b>Sorting yard</b><span>b, d and p</span></div></button>
+      <button class="job" data-go="road"><div class="pic" data-truck="roller" data-view="road"></div><div class="txt"><b>Road crew</b><span>Read sentences</span></div></button>
+      <button class="job" data-go="rhyme"><div class="pic" data-truck="semi" data-view="port"></div><div class="txt"><b>Hitch up</b><span>Rhyming words</span></div></button>
+      <button class="job" data-go="convoy"><div class="pic" data-truck="carrier" data-view="highway"></div><div class="txt"><b>Convoy</b><span>Build a sentence</span></div></button>
+      <button class="job" data-go="match"><div class="pic" data-truck="bus" data-view="school"></div><div class="txt"><b>Parking lot</b><span>Match the trucks</span></div></button>
     </div></section>
     <section class="grp g-think" aria-labelledby="gh2"><h3 id="gh2"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/></svg>Math and science</h3><div class="jobs">
-      <button class="job" data-go="math"><div class="pic" data-truck="forklift"></div><div class="txt"><b>Weigh station</b><span>Count and add</span></div></button>
-      <button class="job" data-go="lab"><div class="pic" data-truck="duck"></div><div class="txt"><b>Science lab</b><span>How things work</span></div></button>
+      <button class="job" data-go="math"><div class="pic" data-truck="forklift" data-view="store"></div><div class="txt"><b>Weigh station</b><span>Count and add</span></div></button>
+      <button class="job" data-go="lab"><div class="pic" data-truck="duck" data-view="beach"></div><div class="txt"><b>Science lab</b><span>How things work</span></div></button>
     </div></section>
     <section class="grp g-truck" aria-labelledby="gh3"><h3 id="gh3"><svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h5l4 4v2h-9z" fill="currentColor"/><circle cx="6.500" cy="17.500" r="2.300" fill="currentColor" stroke="#fff" stroke-width="1"/><circle cx="17.500" cy="17.500" r="2.300" fill="currentColor" stroke="#fff" stroke-width="1"/></svg>Trucks</h3><div class="jobs">
       <button class="job" id="jobPlay"><div class="pic" data-truck="dump"></div><div class="txt"><b>Play yard</b><span>Drive your trucks</span></div></button>
@@ -1613,7 +1614,7 @@ const picFill = (box, e) => { box.textContent = ''; e.split(' ').forEach(t => bo
 const picQ = []; let picBusy = false;
 function putPic(box, id, lot) { // a 3D photo of the truck (made a moment later, in turn), or the flat drawing if 3D is not available
   if (!T3.ok) { box.innerHTML = truckSVG(id); return; }
-  box.textContent = ''; box.classList.add('photo'); const i = new Image(); i.alt = ''; box.appendChild(i); if (lot) box.classList.add('lot'); picQ.push([i, id, lot]);
+  box.textContent = ''; box.classList.add('photo'); const i = new Image(); i.alt = ''; box.appendChild(i); if (lot === true) box.classList.add('lot'); picQ.push([i, id, lot]);
   if (!picBusy) { picBusy = true; setTimeout(function next() { let n = 0; if (screen === 'play') return setTimeout(next, 500); while (picQ.length && n < 2) { const [img, tid, lt] = picQ.shift(); if (!img.isConnected) continue; const th = T3.thumb(tid, false, lt); if (th) img.src = th.url; else if ((img._try = (img._try || 0) + 1) < 60) { picQ.push([img, tid, lt]); n = 2; } n++; } if (picQ.length) setTimeout(next, n > 2 ? 300 : 30); else picBusy = false; }, 20); }
 }
 
@@ -2388,9 +2389,9 @@ function openCrew(first) { // choose up to three unlocked trucks for the sandbox
   const g = $('crGrid'); g.textContent = ''; const btns = {};
   const slots = $('crSlots'); slots.textContent = ''; const sl = [0, 1, 2].map(n => { const b = el('button', 'crslot'); b.type = 'button'; b.addEventListener('click', () => { if (pick[n]) { pick.splice(n, 1); Snd.tick && Snd.tick(); paint(); } }); slots.appendChild(b); return b; });
   const paint = () => { own.forEach(t => { const b = btns[t.id], k = pick.indexOf(t.id); b.classList.toggle('on', k >= 0); b.setAttribute('aria-pressed', k >= 0); }); // a picked truck fades in the list and shows in a box on the right; tap the box (or the faded truck) to take it out
-    sl.forEach((b, n) => { const id = pick[n], t = id && TRUCKS.find(x => x.id === id); b.textContent = ''; b.className = 'crslot' + (t ? ' full' : ''); b.disabled = !t; if (!t) { b.textContent = n === pick.length ? 'Tap a truck' : ''; b.removeAttribute('aria-label'); return; } const th = T3.ok && T3.thumb(id); if (th) { const im = new Image(); im.src = th.url; im.alt = ''; b.appendChild(im); } else b.insertAdjacentHTML('beforeend', truckSVG(id)); b.appendChild(el('span', '', t.name)); b.appendChild(el('i', '', n + 1)); b.appendChild(el('u', '', '\u2715')); b.setAttribute('aria-label', 'Take out ' + t.name); });
+    sl.forEach((b, n) => { const id = pick[n], t = id && TRUCKS.find(x => x.id === id); b.textContent = ''; b.className = 'crslot' + (t ? ' full' : ''); b.disabled = !t; if (!t) { b.textContent = n === pick.length ? 'Tap a truck' : ''; b.removeAttribute('aria-label'); return; } const th = T3.ok && T3.thumb(id, false, true); if (th) { const im = new Image(); im.src = th.url; im.alt = ''; b.appendChild(im); } else b.insertAdjacentHTML('beforeend', truckSVG(id)); b.appendChild(el('span', '', t.name)); b.appendChild(el('i', '', n + 1)); b.appendChild(el('u', '', '\u2715')); b.setAttribute('aria-label', 'Take out ' + t.name); });
     $('crGo').disabled = !pick.length; };
-  let lg = -1; own.forEach(t => { if (TGR[t.id] !== lg) { lg = TGR[t.id]; g.appendChild(el('div', 'grhead', GROUPS[lg][0])); } const b = el('button'); b.type = 'button'; const pic = el('div', 'pic'), th = T3.ok && T3.thumb(t.id); if (th) { const im = new Image(); im.src = th.url; im.alt = ''; pic.appendChild(im); } else pic.innerHTML = truckSVG(t.id); b.appendChild(pic); b.appendChild(el('span', '', t.name)); b.appendChild(el('i'));
+  let lg = -1; own.forEach(t => { if (TGR[t.id] !== lg) { lg = TGR[t.id]; g.appendChild(el('div', 'grhead', GROUPS[lg][0])); } const b = el('button'); b.type = 'button'; const pic = el('div', 'pic'), th = T3.ok && T3.thumb(t.id, false, true); if (th) { const im = new Image(); im.src = th.url; im.alt = ''; pic.appendChild(im); } else pic.innerHTML = truckSVG(t.id); b.appendChild(pic); b.appendChild(el('span', '', t.name)); b.appendChild(el('i'));
     b.addEventListener('click', () => { const k = pick.indexOf(t.id); if (k >= 0) pick.splice(k, 1); else if (pick.length >= 3) { sfx.bonk(); sl.forEach(shake); return; } else { pick.push(t.id); Snd.clunk(); } paint(); }); btns[t.id] = b; g.appendChild(b); });
   if (Bolt.want('crew')) loadPack('bolt').then(() => say(Bolt.SAY.crew)); paint(); $('crGo').onclick = () => { if (!pick.length) return; playIds = pick.slice(); state.crew = pick.slice(); save(); $('crewOv').hidden = true; $('factOv').hidden = true; go('play'); };
   $('crBack').onclick = () => { $('crewOv').hidden = true; }; $('crewOv').hidden = false;
@@ -2416,7 +2417,7 @@ function playParts() { // the up and down buttons for the truck he is driving no
 }
 function startPlay() {
   Snd.preload();
-  const pics = {}; if (T3.ok) playIds.forEach(id => { pics[id] = T3.thumb(id); });
+  const pics = {}; if (T3.ok) playIds.forEach(id => { pics[id] = T3.thumb(id, false, true); });
   ctl = T3.ok ? T3.play($('playView'), playIds, buildId ? { build: buildId, weather: 'sun' } : { land: state.land, weather: state.wx }) : null; if (!ctl) return go('garage');
   Snd.rain(!buildId && state.wx === 'rain'); Bd.st = -1; Bd.over = false; $('plPlan').hidden = !buildId; $('jobSkip').hidden = !!buildId;
   const who = $('plWho'); who.textContent = ''; who.hidden = ctl.list.length < 2;
@@ -2473,7 +2474,7 @@ function tryAll(on) { // try-out mode: open every truck without losing the real 
 }
 function openSettings() {
   $('setS').value = state.lv.s; $('setM').value = state.mic ? 1 : 0; $('setR').value = state.slow ? 1 : 0; $('setX').value = state.sfx ? 1 : 0; $('setMu').value = state.music ? 1 : 0; $('setB').value = String(state.rest == null ? 20 : state.rest); $('setAll').value = state.real ? 1 : 0; $('setMath').value = state.mlv == null ? '' : String(state.mlv); $('setOpen').value = String(state.open || 0); timeSettings(); $('eyeOn').value = Eye.E().on && Eye.running() ? '1' : '0'; Eye.info();
-  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.37.1'].join('\n');
+  const c = state.conf; $('setStats').textContent = [`Stories finished: ${state.stories.length} of ${STORIES.length}`, `Words spelled: ${state.done.w.reduce((a, b) => a + b, 0)}`, `Sentences read: ${state.done.s.reduce((a, b) => a + b, 0)}`, `Yard rounds: ${state.done.y}`, `Rounds of each game: ${Object.entries(state.plays || {}).map(e => e[0] + ' ' + e[1]).join(', ') || 'none yet'}`, `Recent mix-ups (0 is best): b ${c.b}, d ${c.d}, p ${c.p}`, 'The sentence level moves up on its own after 12 right answers.', `Microphone reading: ${!SR ? 'not available in this app; open the page in Safari or Chrome instead' : micDead ? 'blocked here; allow the microphone, or open the page in Safari or Chrome' : 'available'}`, `Voice: ${packs.core ? 'recordings loaded' : 'recordings did not load, check the connection and reopen'}`, window.OFF || 'Offline: not set up in this browser.', 'Version 1.38.0'].join('\n');
   $('setReset').textContent = 'Reset progress'; $('setOv').hidden = false;
 }
 function applySettings() { state.lv.s = +$('setS').value; state.mic = $('setM').value === '1'; state.slow = $('setR').value === '1'; state.sfx = $('setX').value === '1'; state.music = $('setMu').value === '1'; state.rest = +$('setB').value; save(); Snd.music(false); Snd.music(screen === 'home'); }
@@ -2504,7 +2505,7 @@ function showHero() {
 function start(hot) {
   if (hot && hot.v === 1 && (hot.t || 0) >= (state.t || 0)) state = adopt(hot);
   { const th = T3.ok && T3.thumb('roller', true); if (th) { const i = new Image(); i.src = th.url; i.alt = ''; i.style.cssText = 'display:block;width:100%'; $('van').appendChild(i); } else $('van').innerHTML = truckSVG('roller'); }
-  document.querySelectorAll('[data-truck]').forEach(d => putPic(d, d.dataset.truck)); tileFx();
+  document.querySelectorAll('[data-truck]').forEach(d => putPic(d, d.dataset.truck, d.dataset.view)); tileFx();
   $('heroTruck').addEventListener('click', () => { Snd.horn(); if (T3.ok) T3.kick(); });
   Bolt.put($('plHelp'), 'look', true); $('plHelp').addEventListener('click', () => Bolt.show(buildId ? 'build' : 'play'));
   Bolt.put($('boltBtn'), 'look', true); Bolt.put($('heroBolt'), 'wave'); loadPack('bolt');
