@@ -21,7 +21,7 @@ A learn-to-read game for a young truck fan, built around real work vehicles: con
 | Build site | Nine plans to build step by step with a crew of three trucks: a house, a bridge, a road, a pool, a water pipe, a wind turbine, a road repair, a log cabin and a snowy runway. |
 | Drive | A 3D yard where up to three unlocked vehicles can be driven and worked: dig and haul rocks, lift loads, tow, plow, pick up riders and more. |
 
-At the moment there are 88 vehicles, 108 stories and 127 science questions. Vehicles unlock through three licence levels as stories are finished.
+At the moment there are 90 vehicles, 110 stories and 127 science questions. Vehicles unlock through three licence levels as stories are finished.
 
 Everything is read aloud by a recorded voice, and there is a mute button in the top bar. A grown-up panel (hold the gear on the home screen) has the settings: speech speed, math level, play-time rules, try-out mode and progress.
 
@@ -48,4 +48,4 @@ To host a copy elsewhere, put the files on any https web host. Opening `index.ht
 
 Vehicles are generic models. No maker badges or company liveries are used.
 
-Version 1.38.3
+Version 1.39.0
