@@ -1510,6 +1510,21 @@
     delete t.fsize; delete t.fcenter; if (bal.parent) bal.parent.remove(bal); hid.forEach(ch => ch.visible = true); scene.background = sky; ground.visible = props.visible = true; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); setTruck(prev); if (keep && host) showSpec(host, keep.spec, keep.sid, keep.li, keep.meta);
     return (cabPic = out);
   };
+  T3.letters = function (n) { // flip-book for the Sorting yard tile: big solid b, d and p hopping beside a road. b and d stand on blocks so all three share one writing line and the tail of p hangs below it
+    if (!T3.ok || pl) return null; const prev = cur, W = 400, H = 250, size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), keep = sc, g = new THREE.Group(), cv = document.createElement('canvas'); cv.width = W * n; cv.height = H; const cx = cv.getContext('2d');
+    clearStage(); setSky('day'); setTruck(null); renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0x000000, 0); scene.background = sky; ground.visible = true; ground.material = GROUND.grass; props.visible = false; scene.add(g);
+    PROP.road(g, { w: 6.4 }); hills(g, 0x5f9a48); for (let i = 0; i < 9; i++) PROP.tree(g, { x: (i - 4) * 5.4 + Math.sin(i * 4) * 1.6, z: -13 - (i % 3) * 3 }); [-7.4, 7.6].forEach(x => PROP.cone(g, { x: x, z: 1.6 }));
+    const B = 1.6, ex = { depth: .95, bevelEnabled: true, bevelThickness: .13, bevelSize: .11, bevelSegments: 4, curveSegments: 30 }, solid = (sh, m, to) => { const q = new THREE.ExtrudeGeometry(sh, ex); q.translate(0, 0, -.47); const k = mesh(q, m); k.castShadow = k.receiveShadow = true; to.add(k); };
+    const L = [['b', 0xd8380a, -4.1], ['d', 0x0f56b8, 0], ['p', 0x6a22a8, 4.1]].map((q, i) => { const o = new THREE.Group(), m = std(q[1], .32, 0), left = q[0] !== 'd', x0 = left ? -1.4 : .55, y0 = q[0] === 'p' ? -B + .11 : .11, y1 = q[0] === 'p' ? 2.75 : 4.35; o.position.set(q[2], B, 0); g.add(o);
+      const st = new THREE.Shape(); st.moveTo(x0, y0); st.lineTo(x0 + .85, y0); st.lineTo(x0 + .85, y1); st.lineTo(x0, y1); st.lineTo(x0, y0); solid(st, m, o);
+      const bw = new THREE.Shape(); bw.absarc(0, 1.43, 1.36, 0, Math.PI * 2, false); const ho = new THREE.Path(); ho.absarc(0, 1.43, .66, 0, Math.PI * 2, true); bw.holes.push(ho); solid(bw, m, o);
+      if (q[0] !== 'p') { rbox(g, 3.3, B, 2.0, M.busY, q[2], B / 2, 0, .1); for (let k = -1; k <= 1; k++) { const z = prof(g, [[-.5, -.62], [0, -.62], [.5, .62], [0, .62]], .03, M.black, q[2] + k * 1.05, B / 2, 1.0, .005); z.castShadow = false; } } return { o, i }; });
+    camera.aspect = W / H; camera.updateProjectionMatrix(); const D = 5.35 / Math.tan(camera.fov * Math.PI / 360); camera.position.set(0, 5.4, D); camera.lookAt(0, 3.45, 0);
+    for (let f = 0; f < n; f++) { L.forEach(q => { const u = (f / n - q.i * .2 + 1) % 1, a = Math.min(1, u / .42), up = u < .42 ? Math.sin(a * Math.PI) : 0, sq = u < .42 ? 1 + up * .05 : 1 - .13 * Math.max(0, Math.sin(Math.min(1, (u - .42) / .16) * Math.PI)); q.o.position.y = (q.i === 2 ? B * sq : B) + up * .8; q.o.scale.set(2 - sq, sq, 1); q.o.rotation.z = u < .42 ? Math.sin(a * Math.PI * 2) * .07 : 0; q.o.rotation.y = -.16 + Math.sin((f / n) * Math.PI * 2 + q.i) * .14; });
+      renderer.render(scene, camera); cx.drawImage(renderer.domElement, f * W, 0); }
+    scene.remove(g); g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); ground.material = GROUND.dirt; props.visible = true; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); setTruck(prev); if (keep && host) showSpec(host, keep.spec, keep.sid, keep.li, keep.meta);
+    return cv.toDataURL('image/jpeg', .88);
+  };
   T3.strip = function (id, n, mode, looks) { // a short flip-book for a home tile: 'drive' = seen from the chase camera on a road, 'shop' = parked in a workshop wearing each of looks in turn
     if (!T3.ok || pl) return null; let t = get(id); const prev = cur, shop = mode === 'shop', real = cache[id], fit0 = FIT[id], W = 320, H = 200, size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), keep = sc, drive = mode === 'drive';
     const cv = document.createElement('canvas'); cv.width = W * n; cv.height = H; const cx = cv.getContext('2d'), rd = new THREE.Group();
